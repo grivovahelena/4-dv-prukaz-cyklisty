@@ -804,7 +804,7 @@ function scena(sc, o) {
       setTimeout(() => animuj(svg, sc, sc.poradi, () => {
         akce.innerHTML = `<button class="btn vedl" id="znovuAnim">Přehrát znovu</button><button class="btn hlavni" id="dal">Pokračovat</button>`;
         document.getElementById("znovuAnim").onclick = () => { app.querySelector(".mapa").innerHTML = scenaSVG(sc); const ns = app.querySelector(".mapa svg"); animuj(ns, sc, sc.poradi); };
-        document.getElementById("dal").onclick = () => o.hotovo(prvni && pokusy1 === 0);
+        document.getElementById("dal").onclick = () => { const ok = prvni && pokusy1 === 0; if (sc.test) testoveOtazky(sc, o, ok); else o.hotovo(ok); };
         document.getElementById("dal").focus();
       }), 500);
     }
@@ -827,6 +827,19 @@ function scena(sc, o) {
     btns.forEach(b => b.onclick = () => tap(b.dataset.v));
     svg.querySelectorAll(".vuz-g").forEach(el => el.addEventListener("click", () => tap(el.dataset.v)));
   }
+}
+
+// po simulátoru: zbylé otázky ke křižovatce přesně jako v testu
+function testoveOtazky(sc, o, ok) {
+  let i = 0;
+  const nad = `<div class="kriz"><div class="mapa">${scenaSVG(sc)}</div><div class="legenda">${legenda(sc, false)}</div></div><div class="popis">Teď stejná křižovatka, jak bude v testu.</div>`;
+  function dalsi() {
+    if (i >= sc.test.length) { o.hotovo(ok); return; }
+    const q = Object.assign({ napoveda: "Vzpomeň si, v jakém pořadí se vozidla rozjela.", vysvetleni: sc.vysvetleni }, sc.test[i]);
+    otazka(q, Object.assign({}, o, { nad, krok: `${o.krok}, testová otázka ${i + 1} z ${sc.test.length}`,
+      hotovo: prvni => { if (!prvni) ok = false; i++; dalsi(); } }));
+  }
+  dalsi();
 }
 
 // --- moje chyby ---
