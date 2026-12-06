@@ -467,7 +467,7 @@ const ZNAKY = {
   stop: () => `<polygon points="31,3 69,3 97,31 97,69 69,97 31,97 3,69 3,31" fill="#D7263D" stroke="#fff" stroke-width="3"/><polygon points="31,3 69,3 97,31 97,69 69,97 31,97 3,69 3,31" fill="none" stroke="#999" stroke-width="1"/><text x="50" y="60" text-anchor="middle" font-size="27" font-weight="bold" fill="#fff" font-family="Arial,sans-serif">STOP</text>`,
   zakazVsech: () => RAM_ZAKAZ,
   zakazKol: () => RAM_ZAKAZ + kolo(50, 50, 1, "#111"),
-  zakazMotor: () => RAM_ZAKAZ + `<g fill="#111"><path d="M27 40 h46 v10 h-46z"/><path d="M34 40 l7-9 h18 l7 9z"/><circle cx="36" cy="51" r="5"/><circle cx="64" cy="51" r="5"/></g><g fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"><circle cx="38" cy="70" r="6"/><circle cx="62" cy="70" r="6"/><path d="M38 70 L47 62 H57 L62 70 M53 62 L55 56"/></g>`,
+  zakazMotor: () => RAM_ZAKAZ + `<g fill="#111" transform="translate(0 -7)"><path d="M27 40 h46 v10 h-46z"/><path d="M34 40 l7-9 h18 l7 9z"/><circle cx="36" cy="51" r="5"/><circle cx="64" cy="51" r="5"/></g><g transform="translate(0 2)"><g fill="#111"><circle cx="35" cy="72" r="7.5"/><circle cx="65" cy="72" r="7.5"/><path d="M33 66 L41 59 H50 L53 55 H61 L64 62 L58 66 L56 73 H42 Z"/><path d="M60 55 L66 51" stroke="#111" stroke-width="3" stroke-linecap="round"/></g><g fill="#fff"><circle cx="35" cy="72" r="3"/><circle cx="65" cy="72" r="3"/></g></g>`,
   prikazPrimo: () => MODRY_KRUH + SIPKA,
   prikazVpravo: () => MODRY_KRUH + `<g transform="rotate(90 50 50)">${SIPKA}</g>`,
   jednosmerka: () => `<rect x="16" y="4" width="68" height="92" rx="6" fill="#1F5FAD" stroke="#fff" stroke-width="3"/>` + SIPKA,
