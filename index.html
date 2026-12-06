@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cesta za průkazem</title>
+<style>
+:root{
+  --asfalt:#3A3F47; --cervena:#D7263D; --modra:#1F5FAD; --zluta:#F2C230; --zelena:#2E9E5B;
+  --pozadi:#EEF1F4; --karta:#ffffff; --text:#1E2329; --sedy:#6B7380; --okraj:#CFD6DE;
+  --spravne:#E3F4EA; --chyba:#FDE3E6;
+}
+*{box-sizing:border-box}
+html{font-size:19px}
+html.velke{font-size:23px}
+body{margin:0;background:var(--pozadi);color:var(--text);font-family:Verdana,Geneva,sans-serif;line-height:1.45}
+header{background:var(--asfalt);color:#fff;display:flex;align-items:center;gap:.6rem;padding:.5rem 1rem;position:sticky;top:0;z-index:5;border-bottom:6px dashed var(--zluta)}
+header .nazev{font-weight:bold;flex:1;font-size:1.05rem;display:flex;align-items:center;gap:.5rem}
+header .nazev svg{width:46px;height:32px}
+header button{background:#fff;color:var(--asfalt);border:0;border-radius:10px;min-height:44px;min-width:44px;padding:0 .8rem;font:inherit;font-weight:bold;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:1rem}
+.karta{background:var(--karta);border-radius:18px;padding:1.2rem 1.3rem;box-shadow:0 3px 0 #d5dbe2;margin-bottom:1rem}
+h1{font-size:1.7rem;margin:.2rem 0 .6rem;color:var(--asfalt)}
+h2{font-size:1.2rem;margin:.3rem 0 .8rem}
+.bublina{background:#FFF7DA;border:3px solid var(--zluta);border-radius:16px;padding:.8rem 1rem;margin:.8rem 0;position:relative}
+.bublina b{color:var(--asfalt)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:52px;padding:.5rem 1.3rem;border-radius:14px;border:0;font:inherit;font-weight:bold;cursor:pointer;margin:.3rem .3rem .3rem 0}
+.btn.hlavni{background:var(--zelena);color:#fff;box-shadow:0 4px 0 #1f6e3f}
+.btn.vedl{background:#fff;color:var(--asfalt);border:3px solid var(--okraj)}
+.btn.modre{background:var(--modra);color:#fff;box-shadow:0 4px 0 #143f75}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.btn:focus-visible,.moz:focus-visible,.vuz:focus-visible,header button:focus-visible{outline:4px solid var(--zluta);outline-offset:2px}
+input[type=text]{font:inherit;padding:.6rem .8rem;border-radius:12px;border:3px solid var(--okraj);width:100%;max-width:420px;min-height:52px}
+.volba{display:flex;gap:.5rem;margin:.6rem 0 1rem}
+.volba button{min-height:48px;padding:0 1.2rem;border-radius:12px;border:3px solid var(--okraj);background:#fff;font:inherit;cursor:pointer}
+.volba button[aria-pressed=true]{border-color:var(--modra);background:#E6EEF9;font-weight:bold}
+.podpis{color:var(--sedy);font-size:.8rem;margin-top:1.2rem}
+.uvod-obr{display:flex;justify-content:center}
+.uvod-obr svg{width:240px;max-width:70%;height:auto}
+/* hřiště */
+.silnice{background:var(--asfalt);border-radius:16px;height:86px;position:relative;margin:.6rem 0 1rem;overflow:hidden}
+.silnice:before{content:"";position:absolute;left:0;right:0;top:41px;border-top:4px dashed #fff;opacity:.7}
+.silnice .razitko{position:absolute;top:13px;width:60px;height:60px;border-radius:50%;border:3px dashed #9aa3ae;background:#4a5059;display:flex;align-items:center;justify-content:center;transform:translateX(-50%)}
+.silnice .razitko.ma{background:#fff;border:4px solid var(--cervena)}
+.silnice .razitko svg{width:40px;height:40px}
+.silnice .cyklista{position:absolute;top:22px;width:56px;height:40px;transform:translateX(-50%);transition:left 1s}
+.mrizka{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.8rem}
+.st-karta{background:#fff;border:3px solid var(--okraj);border-radius:16px;padding:.8rem;display:flex;flex-direction:column;gap:.4rem}
+.st-karta.hotovo{border-color:var(--zelena)}
+.st-karta .ikona{width:54px;height:54px}
+.st-karta h3{margin:0;font-size:1rem}
+.st-karta .stav{color:var(--sedy);font-size:.85rem}
+.st-karta .btn{margin-top:auto}
+.zamceno{color:var(--sedy);font-size:.9rem}
+/* úlohy */
+.hlavicka-ulohy{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+.stit{background:var(--asfalt);color:#fff;border-radius:999px;padding:.2rem .8rem;font-size:.8rem;font-weight:bold}
+.prubeh{color:var(--sedy);font-size:.85rem}
+.lista{background:var(--asfalt);border-radius:999px;height:30px;position:relative;margin:.6rem 0 .4rem}
+.lista:before{content:"";position:absolute;left:12px;right:12px;top:13px;border-top:3px dashed #fff;opacity:.6}
+.lista-kolo{position:absolute;top:-6px;width:48px;height:40px;transition:left .6s}
+.obr-zadani{display:flex;justify-content:center;margin:.4rem 0 1rem}
+.obr-zadani svg{width:190px;max-width:60%;height:auto}
+.obr-zadani svg.vysoky{width:150px}
+.moznosti{display:flex;flex-direction:column;gap:.6rem}
+.moznosti.obrazkove{flex-direction:row;flex-wrap:wrap;justify-content:center}
+.moz{display:flex;align-items:center;gap:.7rem;text-align:left;font:inherit;background:#fff;border:3px solid var(--okraj);border-radius:14px;padding:.6rem .8rem;min-height:56px;cursor:pointer;color:var(--text)}
+.moznosti.obrazkove .moz{flex-direction:column;width:min(30%,190px);min-width:140px;padding:.6rem}
+.moz svg{width:100%;max-width:140px;height:auto}
+.moz .pismeno{flex:none;width:34px;height:34px;border-radius:50%;background:var(--pozadi);display:flex;align-items:center;justify-content:center;font-weight:bold}
+.moz:hover:not(:disabled){border-color:var(--modra)}
+.moz.ok{border-color:var(--zelena);background:var(--spravne)}
+.moz.ok .pismeno{background:var(--zelena);color:#fff}
+.moz.spatne{border-color:var(--cervena);background:var(--chyba)}
+.moz.spatne .pismeno{background:var(--cervena);color:#fff}
+.moz.vybrano{border-color:var(--modra);background:#E6EEF9}
+.moz:disabled{cursor:default}
+.zpetna{margin-top:.8rem}
+.zpetna .ok{background:var(--spravne);border-left:8px solid var(--zelena);padding:.7rem .9rem;border-radius:10px}
+.zpetna .chyba{background:var(--chyba);border-left:8px solid var(--cervena);padding:.7rem .9rem;border-radius:10px}
+.zpetna .nap{background:#FFF7DA;border-left:8px solid var(--zluta);padding:.7rem .9rem;border-radius:10px}
+.zpetna p{margin:.2rem 0}
+.akce{margin-top:.6rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* křižovatka */
+.kriz{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start}
+.kriz .mapa{flex:1 1 300px;max-width:420px}
+.kriz .mapa svg{width:100%;height:auto;border-radius:14px;display:block}
+.kriz .legenda{flex:1 1 240px;display:flex;flex-direction:column;gap:.5rem}
+.vuz{display:flex;align-items:center;gap:.6rem;background:#fff;border:3px solid var(--okraj);border-radius:14px;padding:.5rem .7rem;min-height:56px;font:inherit;text-align:left;color:var(--text)}
+button.vuz{cursor:pointer}
+button.vuz:hover:not(:disabled){border-color:var(--modra)}
+.vuz .tecka{flex:none;width:26px;height:26px;border-radius:7px;border:2px solid #222}
+.vuz small{display:block;color:var(--sedy);font-size:.8rem}
+.vuz .cislo{margin-left:auto;flex:none;width:34px;height:34px;border-radius:50%;border:3px solid var(--okraj);display:flex;align-items:center;justify-content:center;font-weight:bold}
+.vuz.zvolen{border-color:var(--modra)}
+.vuz.spatne-tap{border-color:var(--cervena);background:var(--chyba)}
+.vuz.zvolen .cislo{background:var(--modra);color:#fff;border-color:var(--modra)}
+.vuz-g{cursor:pointer}
+.popis{background:var(--pozadi);border-radius:12px;padding:.6rem .8rem;margin:.6rem 0;font-size:.92rem}
+.krok{font-weight:bold;color:var(--modra);margin-top:1rem}
+/* výsledky */
+.vysledek{font-size:1.4rem;font-weight:bold}
+.chyby-seznam li{margin-bottom:.7rem}
+.konec-razitko{display:flex;justify-content:center;margin:.5rem 0}
+.konec-razitko div{width:130px;height:130px;border-radius:50%;border:6px solid var(--cervena);display:flex;align-items:center;justify-content:center;transform:rotate(-12deg);animation:bum .5s ease-out}
+.konec-razitko svg{width:80px;height:80px}
+@keyframes bum{from{transform:scale(2.2) rotate(-30deg);opacity:0}to{transform:scale(1) rotate(-12deg);opacity:1}}
+/* průkaz */
+#prukaz{max-width:620px;margin:0 auto;border:4px solid var(--asfalt);border-radius:22px;overflow:hidden;background:#fff}
+#prukaz .pruh{background:var(--modra);color:#fff;padding:.8rem 1.2rem;display:flex;align-items:center;gap:.8rem}
+#prukaz .pruh svg{width:70px;height:48px}
+#prukaz .pruh b{font-size:1.15rem;letter-spacing:.04em}
+#prukaz .telo{display:flex;gap:1.2rem;padding:1.2rem}
+#prukaz .fotka{flex:none;width:130px;height:160px;border:3px dashed var(--okraj);border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--sedy);font-size:.75rem;padding:.4rem}
+#prukaz .udaje p{margin:.25rem 0}
+#prukaz .jmeno{font-size:1.5rem;font-weight:bold;color:var(--asfalt);margin:.2rem 0 .6rem}
+#prukaz .podpis-p{margin-top:1rem;border-top:2px solid var(--asfalt);padding-top:.3rem;font-size:.85rem;max-width:240px}
+#prukaz .spodek{background:var(--zluta);height:14px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media print{
+  header,.netisk{display:none!important}
+  body{background:#fff}
+  main{padding:0}
+  .karta{box-shadow:none;padding:0}
+  #prukaz{-webkit-print-color-adjust:exact;print-color-adjust:exact;margin-top:1cm}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="nazev" id="hlNazev"></div>
+  <button id="tlHriste" type="button" hidden>Hřiště</button>
+  <button id="tlPismo" type="button" aria-label="Zvětšit nebo zmenšit písmo">A+</button>
+</header>
+<main id="app"></main>
+
+<script>
+// ===== DATA HRY: zde učitel upravuje obsah =====
+// Možnosti piš ve stejném pořadí jako v testu (a, b, c). "spravne" je číslo správné možnosti: 0 = a, 1 = b, 2 = c.
+// Hra pořadí možností sama zamíchá. Text v hranatých závorkách [kluk|holka] se zobrazí podle volby žáka.
+const HRA = {
+  nazev: "Cesta za průkazem",
+  rocnik: "4. třída",
+  klic: "hra-4-dv-prukaz-cyklisty-v1",
+  podpis: "Mgr. Helena Gřivová, vytvořeno pomocí AI",
+  texty: {
+    uvod: "Ahoj! Jsem instruktor Brzdička a vítám tě na dopravním hřišti. Než vyrazíš na silnici, projdeme spolu pět stanovišť. Za každé dostaneš razítko. S pěti razítky můžeš ke zkoušce nanečisto a nakonec si vytiskneš vlastní průkaz. Napiš své jméno a jedeme.",
+    hriste: "Vyber si stanoviště. Můžeš začít, kde chceš.",
+    chybyUvod: "Tady jsou otázky, které ti napoprvé nešly. Když jednu zodpovíš dvakrát správně, zmizí.",
+    chybyPrazdne: "Zatím tu nic není. Skvělé!",
+    zkouskaUvod: "Máš všech pět razítek. Teď přijde zkouška nanečisto: 20 otázek jako v opravdovém testu. Výsledek uvidíš až na konci. Klid, můžeš ji zkusit znovu.",
+    prospel: "Hotovo! Máš {body} z {celkem} správně. Na opravdovou zkoušku jsi [připravený|připravená]. Vytiskni si průkaz.",
+    neprospel: "Tentokrát {chyb} chyb. Projdi si Moje chyby a zkus to znovu. Napodruhé to půjde líp."
+  },
+  pochvaly: ["Přesně tak!", "Výborně, to sedí.", "Správně, jedeš jako profík.", "Instruktor Brzdička spokojeně kývá.", "Bez chyby.", "Ano! Tohle máš v malíčku."],
+  zkouska: { pocty: { s1: 4, s2: 3, s3: 3, s4: 5 }, maxChyb: 3 },
+  stanoviste: [
+    {
+      id: "s1", nazev: "Značky a policista", ikona: "stop",
+      uvod: "Značky jsou řeč silnice. Kdo jim rozumí, ví, co ho čeká za zatáčkou.",
+      konec: "Značky čteš jako knížku. Tady je razítko!",
+      ulohy: [
+        { id: "1.1", zadani: "Co znamená tato dopravní značka?", obr: "stop",
+          moznosti: ["Musím zastavit na místě, odkud mám dobrý rozhled, a dát přednost.", "Musím zastavit až na hraně křižovatky a dát přednost.", "Musím dát přednost, ale úplně zastavit nemusím."], spravne: 0,
+          napoveda: "U značky STOP zastavuješ vždy. Kde? Tam, odkud křižovatku dobře vidíš.",
+          vysvetleni: "U značky STOP vždy úplně zastavíš, a to tam, odkud dobře vidíš do křižovatky. Pak dáš přednost." },
+        { id: "1.2", zadani: "Do míst označených touto značkou je zakázán vjezd…", obr: "zakazVsech",
+          moznosti: ["…pouze motorovým vozidlům.", "…všem vozidlům.", "…všem účastníkům silničního provozu."], spravne: 1,
+          napoveda: "Kolo je taky vozidlo. Chodec vozidlo není.",
+          vysvetleni: "Bílý kruh s červeným okrajem zakazuje vjezd všem vozidlům, tedy i kolům. Chodci tam jít smějí." },
+        { id: "1.3", zadani: "Která dopravní značka znamená Přikázaný směr jízdy přímo?",
+          moznosti: [{ obr: "prikazVpravo", t: "Přikázaný směr jízdy vpravo" }, { obr: "prikazPrimo", t: "Přikázaný směr jízdy přímo" }, { obr: "jednosmerka", t: "Jednosměrný provoz" }], spravne: 1,
+          napoveda: "Příkazové značky jsou modré a kulaté.",
+          vysvetleni: "Kulatá modrá značka něco přikazuje. Šipka nahoru znamená: musíš jet rovně. Modrý obdélník jen informuje, že jde o jednosměrný provoz." },
+        { id: "1.4", zadani: "Které vodorovné značení je Přejezd pro cyklisty?",
+          moznosti: [{ obr: "prejezd", t: "Dvě řady bílých čtverečků" }, { obr: "zebra", t: "Zebra s širokými pruhy" }, { obr: "pricnaCara", t: "Jedna plná příčná čára" }], spravne: 0,
+          napoveda: "Přejezd pro cyklisty tvoří čtverečky, ne pruhy.",
+          vysvetleni: "Dvě řady čtverečků jsou přejezd pro cyklisty. Zebra je přechod pro chodce. Příčná čára ukazuje, kde zastavit." },
+        { id: "1.5", zadani: "Na křižovatce označené touto dopravní značkou…", obr: "vystrahaKriz",
+          moznosti: ["…platí přednost vozidel přijíždějících zprava.", "…mají přednost vozidla na hlavní silnici.", "…mají přednost vozidla podle velikosti."], spravne: 0,
+          napoveda: "Tahle značka jen upozorňuje na křižovatku. Hlavní silnice tu není.",
+          vysvetleni: "Kde nikdo není hlavní, platí pravidlo pravé ruky: přednost má ten, kdo přijíždí zprava." },
+        { id: "1.6", zadani: "Na cestě označené touto dopravní značkou…", obr: "stezkaChodci",
+          moznosti: ["…smím jet na kole, jen když jsem cyklista mladší 10 let.", "…nesmím jako cyklista v žádném věku jet.", "…smím jet na kole, když neomezím chodce."], spravne: 0,
+          napoveda: "Stezka je pro chodce. Výjimku mají jen malé děti.",
+          vysvetleni: "Stezka pro chodce je pro pěší. Podle pravidel k této zkoušce tu smí na kole jen dítě mladší 10 let." },
+        { id: "1.7", zadani: "Za kterou z těchto značek smí cyklista pokračovat v jízdě?",
+          moznosti: [{ obr: "zakazKol", t: "Zákaz vjezdu jízdních kol" }, { obr: "zakazVsech", t: "Zákaz vjezdu všech vozidel" }, { obr: "zakazMotor", t: "Zákaz vjezdu všech motorových vozidel" }], spravne: 2,
+          napoveda: "Hledej značku, která zakazuje jen vozidla s motorem.",
+          vysvetleni: "Kolo nemá motor, takže zákaz pro motorová vozidla se tě netýká. Ostatní dvě značky kola zakazují." },
+        { id: "1.8", zadani: "Za kterou z těchto značek smí cyklista pokračovat v jízdě?",
+          moznosti: [{ obr: "stezkaChodci", t: "Stezka pro chodce (cyklista mladší 10 let)" }, { obr: "zakazKol", t: "Zákaz vjezdu jízdních kol" }, { obr: "zakazVsech", t: "Zákaz vjezdu všech vozidel" }], spravne: 0,
+          napoveda: "Dvě značky mají červený okraj. Ty něco zakazují.",
+          vysvetleni: "Červený okraj znamená zákaz. Na stezku pro chodce smí podle pravidel k této zkoušce dítě mladší 10 let." },
+        { id: "1.9", zadani: "Na křižovatce s touto značkou a tabulkou jedu po hlavní silnici, která zahýbá vpravo.", obr: "hlavniTab",
+          moznosti: ["Musím ukázat změnu směru jízdy vpravo.", "Nemusím ukázat změnu směru jízdy vpravo.", "Nesmím ukázat změnu směru jízdy vpravo."], spravne: 0,
+          napoveda: "Silnice zahýbá a ty s ní. Měníš směr jízdy?",
+          vysvetleni: "Když hlavní silnice na křižovatce zahýbá a ty jedeš po ní, měníš směr. Proto ukážeš rukou vpravo." },
+        { id: "1.10", zadani: "Který postoj policisty znamená „Stůj“ pro tebe, když ho vidíš zepředu?",
+          moznosti: [{ obr: "polFront", t: "Policista stojí čelem k tobě, obě paže upažené" }, { obr: "polBok", t: "Policista stojí bokem, paže natažená" }, { obr: "polVzpaz", t: "Policista má jednu paži vzpaženou" }], spravne: 0,
+          napoveda: "Když vidíš policistovi na hruď nebo na záda a má upažené ruce, znamená to Stůj.",
+          vysvetleni: "Vidíš hruď nebo záda policisty s upaženýma rukama: Stůj. Stojí-li bokem, máš volno. Vzpažená ruka znamená „Pozor, stůj!“, to je jiný signál." },
+        { id: "1.11", zadani: "Do vyhrazeného jízdního pruhu pro cyklisty smí jiné vozidlo vjet…", obr: "vyhrazenyPruh",
+          moznosti: ["…kdykoli.", "…když odbočuje nebo se otáčí.", "…když se řidiči chce."], spravne: 1,
+          napoveda: "Pruh patří kolům. Auto ho smí jen přejet, když opravdu potřebuje.",
+          vysvetleni: "Auto do pruhu pro cyklisty vjede jen na chvilku: když odbočuje nebo se otáčí. Jinak pruh patří kolům." }
+      ]
+    },
+    {
+      id: "s2", nazev: "Kolo a výbava", ikona: "koloIkona",
+      uvod: "Dobré kolo je bezpečné kolo. Zkontrolujeme výbavu i tebe.",
+      konec: "Kolo i jezdec jsou připravení. Razítko je tvoje!",
+      ulohy: [
+        { id: "2.1", zadani: "Cyklistická přilba je povinná…",
+          moznosti: ["…pouze do 15 let.", "…do 18 let.", "…bez ohledu na věk cyklisty."], spravne: 1,
+          napoveda: "Povinná je pro všechny, kdo ještě nejsou dospělí.",
+          vysvetleni: "Přilbu musí mít každý mladší 18 let. Dospělým ji doporučujeme, protože chrání hlavu." },
+        { id: "2.2", zadani: "Od kolika let smíš jet na kole sám po silnici? (Neplatí pro chodník, cyklistickou stezku, obytnou, pěší a sdílenou zónu.)",
+          moznosti: ["Od 10 let.", "Od 12 let.", "Od 15 let."], spravne: 0,
+          napoveda: "Je to věk, ke kterému se blíží většina čtvrťáků.",
+          vysvetleni: "Od 10 let smíš po silnici jet sám. Mladší dítě jen s dohledem někoho staršího 15 let." },
+        { id: "2.3", zadani: "Cyklistou se podle pravidel rozumí také…",
+          moznosti: ["…jezdec na koloběžce.", "…jezdec na skateboardu.", "…jezdec na hoverboardu."], spravne: 0,
+          napoveda: "Které z nich má řídítka a kola za sebou jako kolo?",
+          vysvetleni: "Koloběžka se v silničním provozu bere jako jízdní kolo. Platí pro ni stejná pravidla." },
+        { id: "2.4", zadani: "Do povinné výbavy jízdního kola mimo jiné patří…",
+          moznosti: ["…zvonek.", "…zaslepené volné konce řídítek.", "…tachometr."], spravne: 1,
+          napoveda: "Jedna z věcí tě chrání při pádu.",
+          vysvetleni: "Otevřený konec řídítek může při pádu zranit. Proto musí být zaslepený. Zvonek se hodí, ale povinný není." },
+        { id: "2.5", zadani: "Sníženou viditelností se mimo jiné rozumí…",
+          moznosti: ["…doba od soumraku do svítání.", "…chvíle, kdy není vidět na 200 m.", "…jen noc po půlnoci."], spravne: 0,
+          napoveda: "Myslí se celá tmavá část dne.",
+          vysvetleni: "Od soumraku do svítání je špatně vidět. Patří sem i mlha nebo hustý déšť." },
+        { id: "2.6", zadani: "Za snížené viditelnosti musí být kolo navíc vybaveno…",
+          moznosti: ["…bílou a červenou odrazkou.", "…bílým světlem vpředu a červeným vzadu.", "…reflexní páskou."], spravne: 1,
+          napoveda: "Odrazky má kolo vždycky. Co musí přidat za tmy?",
+          vysvetleni: "Odrazky jen vracejí cizí světlo. Za tmy musíš sám svítit: bíle dopředu, červeně dozadu." },
+        { id: "2.7", zadani: "Na jakou vzdálenost vrací reflexní materiál světlo zpět ke zdroji?",
+          moznosti: ["Až na 100 m.", "Až na 200 m.", "Až na 300 m."], spravne: 1,
+          napoveda: "Je to víc než 100 m, ale ne 300 m.",
+          vysvetleni: "Reflexní prvek je vidět až na 200 m. Řidič tě tak uvidí mnohem dřív." }
+      ]
+    },
+    {
+      id: "s3", nazev: "Znamení a odbočování", ikona: "cykLeva",
+      uvod: "Ostatní ti nevidí do hlavy. Proto rukou ukazuješ, kam pojedeš.",
+      konec: "Tvým rukám rozumí každý řidič. Razítko!",
+      ulohy: [
+        { id: "3.1", zadani: "Na kterém obrázku cyklistka správně ukazuje, že odbočí vlevo? Pozor, cyklistka jede proti tobě.",
+          moznosti: [{ obr: "cykLeva", t: "Levá paže upažená do strany" }, { obr: "cykNahoru", t: "Paže zvednutá nahoru" }, { obr: "cykRuce", t: "Obě ruce na řídítkách" }], spravne: 0,
+          napoveda: "Cyklistka se dívá na tebe. Její levá ruka je na obrázku vpravo.",
+          vysvetleni: "Odbočení vlevo ukážeš levou rukou nataženou do strany." },
+        { id: "3.2", zadani: "Vyber pravdivé tvrzení.",
+          moznosti: ["Před odbočením vlevo zůstává cyklista ve své jízdní dráze.", "Před odbočením vlevo musí cyklista dát znamení o změně směru jízdy.", "Před odbočením vlevo nemusí cyklista dávat znamení o změně směru jízdy."], spravne: 1,
+          napoveda: "Jak se ostatní dozvědí, kam pojedeš?",
+          vysvetleni: "Ostatní ti nevidí do hlavy. Před odbočením vlevo vždy ukážeš rukou." },
+        { id: "3.3", zadani: "Při objíždění překážky cyklista…",
+          moznosti: ["…nemusí dát znamení o změně směru jízdy.", "…nesmí ohrozit ani omezit řidiče v protisměru.", "…musí z kola sesednout."], spravne: 1,
+          napoveda: "Při objíždění se dostaneš blíž k protisměru. Na koho dáš pozor?",
+          vysvetleni: "Při objíždění dáš znamení a pustíš vozidla z protisměru. Nesmíš je ohrozit ani omezit." },
+        { id: "3.4", zadani: "Kdy řidič nedává znamení o změně směru jízdy?",
+          moznosti: ["Když objíždí překážku na silnici.", "Když odbočuje vpravo na místo mimo silnici, třeba do dvora.", "Na kruhovém objezdu, když z něj zrovna nechce vyjet."], spravne: 2,
+          napoveda: "Ve dvou situacích směr měníš. V jedné jen jedeš dál dokola.",
+          vysvetleni: "Na kruhovém objezdu ukazuješ jen výjezd. Při objíždění překážky i při odbočení do dvora znamení dáváš." },
+        { id: "3.5", zadani: "Jaký je správný postup při odbočování cyklisty vlevo?",
+          moznosti: ["Ohlédnu se, upažím levou ruku, zařadím se k levé části jízdního pruhu, v křižovatce dám přednost protijedoucím, odbočím vlevo a zařadím se zase k pravému okraji.", "Upažím levou ruku, odbočím vlevo a pokračuji v jízdě.", "Ohlédnu se, zařadím se k levé části jízdního pruhu, odbočím vlevo a pokračuji v jízdě."], spravne: 0,
+          napoveda: "Hledej nejdelší postup. Nesmí v něm chybět ohlédnutí, ruka ani přednost.",
+          vysvetleni: "Bezpečné odbočení vlevo má všechny kroky: ohlédnout se, ukázat, zařadit se, dát přednost, odbočit a zase se zařadit vpravo." },
+        { id: "3.6", zadani: "Cyklista se smí otáčet…",
+          moznosti: ["…na přechodu pro chodce.", "…v jednosměrné ulici.", "…na křižovatce bez semaforů."], spravne: 2,
+          napoveda: "Dvě místa jsou nebezpečná nebo zakázaná.",
+          vysvetleni: "Na přechodu jsou chodci a v jednosměrné ulici by ses ocitl v protisměru. Otočit se smíš jinde, třeba na křižovatce bez semaforů." }
+      ]
+    },
+    {
+      id: "s4", nazev: "Pravidla na silnici", ikona: "vyhrazenyPruh",
+      uvod: "Silnice patří všem. Stačí pár pravidel a všichni dojedou domů v pořádku.",
+      konec: "Pravidla máš v malíčku. Další razítko!",
+      ulohy: [
+        { id: "4.1", zadani: "Když ti nebrání nic zvláštního, jezdíš na kole po silnici…",
+          moznosti: ["…po pravé straně.", "…po levé straně.", "…podle typu silnice."], spravne: 0,
+          napoveda: "U nás se jezdí vpravo.",
+          vysvetleni: "Cyklista jede u pravého okraje silnice." },
+        { id: "4.2", zadani: "Co z toho cyklista smí?",
+          moznosti: ["Jet bez držení řídítek.", "Projet na kole přes přechod pro chodce.", "Předjíždět kolonu stojících aut zprava."], spravne: 2,
+          napoveda: "Dvě věci jsou zakázané. Jedna je dovolená, když je vpravo dost místa.",
+          vysvetleni: "Stojící kolonu smíš zprava objet, když je tam místo a dáváš velký pozor. Bez držení řídítek jet nesmíš a přes přechod kolo vedeš." },
+        { id: "4.3", zadani: "Vyber pravdivé tvrzení.",
+          moznosti: ["Cyklisté smějí jet vždy jen jednotlivě za sebou, bez výjimky.", "Cyklisté smějí jet vedle sebe v cyklistické zóně.", "Cyklisté smějí jet vedle sebe na stezce pro cyklisty."], spravne: 1,
+          napoveda: "Existuje zóna přímo pro cyklisty.",
+          vysvetleni: "Normálně jezdí cyklisté jeden za druhým. V cyklistické zóně ale smějí využít celou šířku silnice a jet vedle sebe." },
+        { id: "4.4", zadani: "Auto tě předjíždí s bezpečným odstupem 1,5 m. Ty…",
+          moznosti: ["…musíš začít zrychlovat.", "…musíš začít zpomalovat.", "…nesmíš začít zrychlovat."], spravne: 2,
+          napoveda: "Nech ho předjet bez závodění.",
+          vysvetleni: "Kdo je předjížděn, nesmí zrychlovat ani jinak bránit předjíždění. Jedeš dál stejně." },
+        { id: "4.5", zadani: "Motorové vozidlo smí předjíždět cyklistu…",
+          moznosti: ["…na přechodu pro chodce.", "…na železničním přejezdu.", "…i přes plnou čáru, když dodrží odstup 1,5 m a je to bezpečné."], spravne: 2,
+          napoveda: "Dvě z těch míst jsou pro předjíždění velmi nebezpečná.",
+          vysvetleni: "Na přechodu a na železničním přejezdu se nepředjíždí. Cyklistu ale smí auto objet i přes plnou čáru, aby dodrželo odstup 1,5 m." },
+        { id: "4.6", zadani: "Nesmět ostatní účastníky OHROZIT znamená…",
+          moznosti: ["…nesmět nikomu způsobit nebezpečí.", "…nesmět nikoho přinutit změnit směr jízdy.", "…nesmět nikoho přinutit změnit rychlost jízdy."], spravne: 0,
+          napoveda: "Ohrozit je vážnější než omezit.",
+          vysvetleni: "Ohrozit znamená způsobit nebezpečí. Když někoho přinutíš zpomalit nebo uhnout, tak ho omezíš." },
+        { id: "4.7", zadani: "Vedeš kolo po silnici, kde není chodník. Jak?",
+          moznosti: ["Jdu po pravé straně a kolo mám po svém pravém boku.", "Jdu po levé straně a kolo mám po svém pravém boku.", "Jdu po pravé straně a kolo mám po svém levém boku."], spravne: 2,
+          napoveda: "Jdeš na stejné straně, kde jezdíš. Kolo je blíž k autům.",
+          vysvetleni: "Kolo vedeš po pravé straně silnice. Kolo máš po levém boku, tedy mezi sebou a auty." },
+        { id: "4.8", zadani: "Chceš s kolem přejít přechod pro chodce. Jak?",
+          moznosti: ["Kolo vedu po pravé straně přechodu.", "Jedu na kole po pravé straně přechodu.", "Kolo vedu po levé straně přechodu."], spravne: 0,
+          napoveda: "Na přechodu jsi chodec. Na kterou stranu se chodí?",
+          vysvetleni: "Přes přechod kolo vedeš. Na přechodu se chodí vpravo." },
+        { id: "4.9", zadani: "Ve vyhrazeném jízdním pruhu pro cyklisty můžeš potkat také…",
+          moznosti: ["…jiné motorové vozidlo.", "…chodce s kočárkem.", "…bruslaře."], spravne: 2,
+          napoveda: "Kdo se pohybuje na kolečkách podobně jako ty?",
+          vysvetleni: "Pruh pro cyklisty smějí použít i bruslaři a lyžaři. Chodci a auta ne." }
+      ]
+    },
+    {
+      id: "s5", nazev: "Křižovatky", ikona: "krizIkona", typ: "krizovatky",
+      uvod: "Na křižovatce se rozhoduje, kdo pojede první. Nejdřív odpovíš na otázku, pak ťukáš na vozidla v pořadí, jak projedou.",
+      konec: "Křižovatky tě nezaskočí. Páté razítko!",
+      ulohy: [
+        { id: "5.1", nazev: "Cyklista odbočuje vlevo",
+          popis: "Křižovatka bez hlavní silnice. Cyklista přijíždí zdola a odbočuje vlevo. Proti němu jede červené auto rovně.",
+          znacky: [{ arm: "S", typ: "vystrahaKriz" }, { arm: "N", typ: "vystrahaKriz" }],
+          vozidla: [
+            { id: "cyk", nazev: "cyklista", druh: "kolo", barva: "#F28C28", arm: "S", smer: "vlevo", znameni: "vlevo" },
+            { id: "cer", nazev: "červené auto", druh: "auto", barva: "#D7263D", arm: "N", smer: "rovne" }
+          ],
+          otazka: { zadani: "Cyklista na křižovatce odbočuje vlevo. Protijedoucímu autu…", moznosti: ["…musí dát přednost.", "…musí dostat přednost.", "…může změnit směr jízdy."], spravne: 0,
+            napoveda: "Kdo odbočuje vlevo, přejíždí cestu autům, která jedou proti němu.", vysvetleni: "Kdo odbočuje vlevo, pouští vozidla, která jedou proti němu." },
+          poradi: [["cer"], ["cyk"]],
+          vysvetleni: "Červené auto jede rovně. Cyklista odbočuje vlevo, a proto ho pustí." },
+        { id: "5.2", nazev: "Výjezd z obytné zóny",
+          popis: "Cyklista vyjíždí zdola z ulice, kde končí obytná zóna, a odbočuje vpravo. Modré auto přijíždí zleva a jede rovně. Zelené auto přijíždí shora a odbočuje vlevo.",
+          znacky: [{ arm: "S", typ: "konecObytne" }],
+          vozidla: [
+            { id: "cyk", nazev: "cyklista", druh: "kolo", barva: "#F28C28", arm: "S", smer: "vpravo", znameni: "vpravo" },
+            { id: "mod", nazev: "modré auto", druh: "auto", barva: "#1F5FAD", arm: "W", smer: "rovne" },
+            { id: "zel", nazev: "zelené auto", druh: "auto", barva: "#2E9E5B", arm: "N", smer: "vlevo" }
+          ],
+          otazka: { zadani: "Cyklista při vyjíždění z místa na obrázku…", moznosti: ["…musí dát přednost všem vozidlům, i protijedoucím odbočujícím vlevo.", "…musí dát přednost vozidlům přijíždějícím zprava.", "…nemusí dát přednost nikomu."], spravne: 0,
+            napoveda: "Podívej se na značku u cyklisty. Kdo vyjíždí z obytné zóny, je na tom nejhůř.", vysvetleni: "Kdo vyjíždí z obytné zóny, pouští úplně všechny." },
+          poradi: [["mod", "zel"], ["cyk"]],
+          vysvetleni: "Cyklista vyjíždí z obytné zóny, a proto pustí obě auta. Na pořadí aut tady nezáleží." },
+        { id: "5.3", nazev: "Autobus, cyklista a červené auto",
+          popis: "Křižovatka bez značek. Autobus přijíždí zprava a jede rovně. Cyklista přijíždí zdola a odbočuje vlevo. Červené auto přijíždí zleva a jede rovně.",
+          znacky: [],
+          vozidla: [
+            { id: "bus", nazev: "autobus", druh: "bus", barva: "#2B8C9E", arm: "E", smer: "rovne" },
+            { id: "cyk", nazev: "cyklista", druh: "kolo", barva: "#F28C28", arm: "S", smer: "vlevo", znameni: "vlevo" },
+            { id: "cer", nazev: "červené auto", druh: "auto", barva: "#D7263D", arm: "W", smer: "rovne" }
+          ],
+          otazka: { zadani: "Přednost v jízdě musí dát…", moznosti: ["…autobus, protože přijíždí zprava.", "…červené auto a cyklista, protože přijíždějí zleva.", "…autobus i červené auto."], spravne: 1,
+            napoveda: "Žádné značky, takže platí pravidlo pravé ruky. Kdo má po své pravé ruce volno?", vysvetleni: "Autobus nemá nikoho zprava. Cyklista má zprava autobus, červené auto má zprava cyklistu." },
+          poradi: [["bus"], ["cyk"], ["cer"]],
+          vysvetleni: "Autobus nemá nikoho zprava, jede první. Cyklista má zprava autobus. Červené auto má zprava cyklistu, a tak jede poslední.",
+          test: [
+            { zadani: "Kdo projede křižovatkou první?", moznosti: ["autobus", "cyklista", "červené auto"], spravne: 0 },
+            { zadani: "Kdo projede křižovatkou jako druhý?", moznosti: ["cyklista", "červené auto", "autobus"], spravne: 0 },
+            { zadani: "Kdo projede křižovatkou poslední?", moznosti: ["cyklista", "autobus", "červené auto"], spravne: 2 },
+            { zadani: "V jakém pořadí projedou křižovatkou?", moznosti: ["autobus, cyklista a na závěr červené auto", "červené auto, cyklista a na závěr autobus", "cyklista, autobus a na závěr červené auto"], spravne: 0 }
+          ] },
+        { id: "5.4", nazev: "Cyklista na hlavní silnici",
+          popis: "Hlavní silnice vede zleva doprava. Cyklista jede po hlavní zleva a odbočuje vlevo nahoru. Na vedlejší silnici: hnědé auto jede shora rovně dolů, zelené auto přijíždí zdola a odbočuje vlevo.",
+          znacky: [{ arm: "W", typ: "hlavni" }, { arm: "E", typ: "hlavni" }, { arm: "N", typ: "dejPrednost" }, { arm: "S", typ: "dejPrednost" }],
+          vozidla: [
+            { id: "cyk", nazev: "cyklista", druh: "kolo", barva: "#F28C28", arm: "W", smer: "vlevo", znameni: "vlevo" },
+            { id: "hne", nazev: "hnědé auto", druh: "auto", barva: "#8B5A2B", arm: "N", smer: "rovne" },
+            { id: "zel", nazev: "zelené auto", druh: "auto", barva: "#2E9E5B", arm: "S", smer: "vlevo" }
+          ],
+          otazka: { zadani: "Přednost v jízdě musí dát…", moznosti: ["…jen zelené auto hnědému autu, protože odbočuje vlevo.", "…obě auta cyklistovi a zelené auto ještě hnědému, protože odbočuje vlevo.", "…cyklista, protože jede po hlavní silnici."], spravne: 1,
+            napoveda: "Najdi žluté kosočtverce. Kdo jede po hlavní silnici?", vysvetleni: "Cyklista je na hlavní, auta na vedlejší mu dávají přednost. Zelené odbočuje vlevo, a tak pustí hnědé." },
+          poradi: [["cyk"], ["hne"], ["zel"]],
+          vysvetleni: "Cyklista je na hlavní silnici, jede první. Auta na vedlejší čekají. Zelené odbočuje vlevo, a tak pustí hnědé, které jede proti němu.",
+          test: [
+            { zadani: "Kdo projede křižovatkou první?", moznosti: ["zelené auto", "hnědé auto", "cyklista"], spravne: 2 },
+            { zadani: "Kdo projede křižovatkou jako druhý?", moznosti: ["cyklista", "zelené auto", "hnědé auto"], spravne: 2 },
+            { zadani: "Kdo projede křižovatkou poslední?", moznosti: ["cyklista", "hnědé auto", "zelené auto"], spravne: 2 },
+            { zadani: "V jakém pořadí projedou křižovatkou?", moznosti: ["cyklista, hnědé a na závěr zelené auto", "cyklista, zelené a na závěr hnědé auto", "hnědé auto, cyklista a na závěr zelené auto"], spravne: 0 }
+          ] },
+        { id: "5.5", nazev: "Žluté auto na vedlejší silnici",
+          popis: "Hlavní silnice vede zdola nahoru. Cyklista jede po hlavní zdola a odbočuje vlevo. Červené auto jede po hlavní shora rovně. Žluté auto přijíždí zleva po vedlejší silnici a jede rovně.",
+          znacky: [{ arm: "S", typ: "hlavni" }, { arm: "N", typ: "hlavni" }, { arm: "W", typ: "dejPrednost" }, { arm: "E", typ: "dejPrednost" }],
+          vozidla: [
+            { id: "zlu", nazev: "žluté auto", druh: "auto", barva: "#F2C230", arm: "W", smer: "rovne" },
+            { id: "cer", nazev: "červené auto", druh: "auto", barva: "#D7263D", arm: "N", smer: "rovne" },
+            { id: "cyk", nazev: "cyklista", druh: "kolo", barva: "#F28C28", arm: "S", smer: "vlevo", znameni: "vlevo" }
+          ],
+          otazka: { zadani: "Přednost v jízdě musí dát…", moznosti: ["…žluté auto, protože je na vedlejší silnici, a cyklista, protože odbočuje vlevo a pouští protijedoucí červené auto.", "…červené auto, protože odbočuje vlevo.", "…cyklista žlutému i červenému autu."], spravne: 0,
+            napoveda: "Kdo je na vedlejší silnici? A kdo z hlavní silnice odbočuje vlevo?", vysvetleni: "Žluté auto je na vedlejší. Cyklista je na hlavní, ale odbočuje vlevo, a tak pouští protijedoucí červené auto." },
+          poradi: [["cer"], ["cyk"], ["zlu"]],
+          vysvetleni: "Červené auto jede po hlavní rovně a nikoho nepouští. Cyklista je taky na hlavní, ale odbočuje vlevo, a tak pustí červené. Žluté auto na vedlejší čeká na oba.",
+          test: [
+            { zadani: "Kdo projede křižovatkou první?", moznosti: ["žluté auto", "červené auto", "cyklista"], spravne: 1 },
+            { zadani: "Kdo projede křižovatkou jako druhý?", moznosti: ["cyklista", "červené auto", "žluté auto"], spravne: 0 },
+            { zadani: "Kdo projede křižovatkou poslední?", moznosti: ["cyklista", "žluté auto", "červené auto"], spravne: 1 },
+            { zadani: "V jakém pořadí projedou křižovatkou?", moznosti: ["červené auto, cyklista a na závěr žluté auto", "cyklista, červené auto a na závěr žluté auto", "červené auto, žluté auto a na závěr cyklista"], spravne: 0 }
+          ] },
+        { id: "5.6", nazev: "Tramvaj na vedlejší silnici",
+          popis: "Hlavní silnice vede zleva doprava, cyklista po ní jede rovně. Na vedlejší silnici: modré auto jede shora rovně dolů, tramvaj přijíždí zdola a odbočuje vlevo.",
+          znacky: [{ arm: "W", typ: "hlavni" }, { arm: "E", typ: "hlavni" }, { arm: "N", typ: "dejPrednost" }, { arm: "S", typ: "dejPrednost" }],
+          vozidla: [
+            { id: "tra", nazev: "tramvaj", druh: "tram", barva: "#F3E3B0", arm: "S", smer: "vlevo" },
+            { id: "cyk", nazev: "cyklista", druh: "kolo", barva: "#F28C28", arm: "W", smer: "rovne" },
+            { id: "mod", nazev: "modré auto", druh: "auto", barva: "#1F5FAD", arm: "N", smer: "rovne" }
+          ],
+          otazka: { zadani: "Přednost v jízdě musí dát…", moznosti: ["…modré auto a tramvaj, protože jsou na vedlejší silnici.", "…jen cyklista, protože je nejpomalejší.", "…tramvaj, protože platí přednost zprava."], spravne: 0,
+            napoveda: "Kdo stojí u značky Dej přednost v jízdě?", vysvetleni: "Modré auto i tramvaj jsou na vedlejší silnici, a tak pouštějí cyklistu na hlavní." },
+          poradi: [["cyk"], ["mod"], ["tra"]],
+          vysvetleni: "Cyklista je na hlavní silnici, jede první. Na vedlejší odbočuje tramvaj vlevo, a tak pustí modré auto, které jede proti ní rovně.",
+          test: [
+            { zadani: "Kdo projede křižovatkou první?", moznosti: ["tramvaj", "cyklista", "modré auto"], spravne: 1 },
+            { zadani: "Kdo projede křižovatkou jako druhý?", moznosti: ["cyklista", "tramvaj", "modré auto"], spravne: 2 },
+            { zadani: "Kdo projede křižovatkou poslední?", moznosti: ["cyklista", "modré auto", "tramvaj"], spravne: 2 },
+            { zadani: "V jakém pořadí projedou křižovatkou?", moznosti: ["tramvaj, cyklista a na závěr modré auto", "cyklista, tramvaj a na závěr modré auto", "cyklista, modré auto a na závěr tramvaj"], spravne: 2 }
+          ] },
+        { id: "5.7", nazev: "Čtyři na jedné křižovatce",
+          popis: "Hlavní silnice vede zleva doprava. Zelené auto jede po hlavní zleva rovně. Červené auto jede po hlavní zprava a odbočuje vlevo dolů. Na vedlejší silnici: cyklista přijíždí zdola ke značce STOP a odbočuje vlevo, modré auto jede shora rovně.",
+          znacky: [{ arm: "W", typ: "hlavni" }, { arm: "E", typ: "hlavni" }, { arm: "N", typ: "dejPrednost" }, { arm: "S", typ: "stop" }],
+          vozidla: [
+            { id: "zel", nazev: "zelené auto", druh: "auto", barva: "#2E9E5B", arm: "W", smer: "rovne" },
+            { id: "cer", nazev: "červené auto", druh: "auto", barva: "#D7263D", arm: "E", smer: "vlevo" },
+            { id: "mod", nazev: "modré auto", druh: "auto", barva: "#1F5FAD", arm: "N", smer: "rovne" },
+            { id: "cyk", nazev: "cyklista", druh: "kolo", barva: "#F28C28", arm: "S", smer: "vlevo", znameni: "vlevo" }
+          ],
+          otazka: { zadani: "Přednost v jízdě musí dát…", moznosti: ["…cyklista a modré auto, protože jsou na vedlejší silnici. Přednost dává i červené auto.", "…jen cyklista, protože má značku STOP.", "…zelené auto."], spravne: 0,
+            napoveda: "Kdo je na vedlejší? A kdo z hlavní silnice odbočuje vlevo přes cestu protijedoucímu?", vysvetleni: "Cyklista a modré auto jsou na vedlejší. Červené auto je na hlavní, ale odbočuje vlevo, a tak pouští zelené." },
+          poradi: [["zel"], ["cer"], ["mod"], ["cyk"]],
+          vysvetleni: "Na hlavní jede první zelené auto. Červené odbočuje vlevo, a tak ho pustí. Pak vedlejší silnice: cyklista odbočuje vlevo a pustí modré auto, které jede proti němu rovně.",
+          test: [
+            { zadani: "Kdo projede křižovatkou první?", moznosti: ["zelené auto", "červené auto", "modré auto"], spravne: 0 },
+            { zadani: "Kdo projede křižovatkou jako druhý?", moznosti: ["cyklista", "červené auto", "modré auto"], spravne: 1 },
+            { zadani: "Kdo projede křižovatkou poslední?", moznosti: ["cyklista", "modré auto", "červené auto"], spravne: 0 },
+            { zadani: "V jakém pořadí projedou křižovatkou?", moznosti: ["zelené, červené, modré auto a na závěr cyklista", "červené, zelené, modré auto a na závěr cyklista", "zelené, červené auto, cyklista a modré auto"], spravne: 0 }
+          ] }
+      ]
+    }
+  ]
+};
+// ===== KONEC DAT HRY =====
+
+// ===== OBRÁZKY (SVG) =====
+function kolo(x, y, s, c) {
+  return `<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="-18" cy="8" r="11"/><circle cx="18" cy="8" r="11"/><path d="M-18 8 L-6 -8 H12 L18 8 M-6 -8 L1 8 L12 -8 M-10 -14 H-2 M12 -8 L10 -16 H17"/></g>`;
+}
+const SIPKA = `<path d="M50 16 L74 44 H58 V84 H42 V44 H26 Z" fill="#fff"/>`;
+const RAM_ZAKAZ = `<circle cx="50" cy="50" r="44" fill="#fff" stroke="#D7263D" stroke-width="10"/>`;
+const MODRY_KRUH = `<circle cx="50" cy="50" r="47" fill="#1F5FAD" stroke="#fff" stroke-width="3"/>`;
+const SILNICE_SHORA = `<rect width="100" height="100" fill="#4A4F57"/><rect x="0" width="10" height="100" fill="#9AA0A8"/><rect x="90" width="10" height="100" fill="#9AA0A8"/>`;
+function postava(x, y, s) { // chodec, bílý
+  return `<g transform="translate(${x} ${y}) scale(${s})" fill="#fff" stroke="#fff" stroke-linecap="round"><circle cx="0" cy="-34" r="7"/><rect x="-7" y="-25" width="14" height="26" rx="5"/><path d="M-4 0 L-7 22 M4 0 L7 22" stroke-width="6" fill="none"/></g>`;
+}
+function polBody(vest) {
+  return `<path d="M42 80 L40 118 M58 80 L60 118" stroke="#2F3540" stroke-width="10" stroke-linecap="round"/>` + vest;
+}
+function polHlava(x, profil) {
+  return `<circle cx="${x}" cy="24" r="11" fill="#F2C9A0"/><ellipse cx="${x}" cy="12" rx="13" ry="6" fill="#fff" stroke="#333" stroke-width="1.5"/><rect x="${profil ? x : x - 10}" y="14" width="${profil ? 13 : 20}" height="4" rx="2" fill="#222"/>`;
+}
+const VESTA = `<rect x="35" y="35" width="30" height="47" rx="7" fill="#D9E84B" stroke="#8a9324" stroke-width="1.5"/><rect x="35" y="58" width="30" height="5" fill="#B9BFC6"/><rect x="35" y="68" width="30" height="5" fill="#B9BFC6"/>`;
+function cykZaklad(ruce) {
+  return `<rect x="46" y="76" width="8" height="42" rx="4" fill="#222"/><path d="M50 74 V68" stroke="#555" stroke-width="4"/><path d="M28 68 H72" stroke="#222" stroke-width="4" stroke-linecap="round"/><path d="M44 66 V90 M56 66 V90" stroke="#1F3A5F" stroke-width="6" stroke-linecap="round"/><rect x="39" y="40" width="22" height="28" rx="7" fill="#4FA3E0"/><circle cx="50" cy="29" r="10" fill="#F2C9A0"/><path d="M38 28 a12 12 0 0 1 24 0 z" fill="#F28C28"/>` + ruce;
+}
+const RUKA = (x1, y1, x2, y2) => `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="#F2C9A0" stroke-width="6" stroke-linecap="round"/>`;
+const ZNAKY = {
+  stop: () => `<polygon points="31,3 69,3 97,31 97,69 69,97 31,97 3,69 3,31" fill="#D7263D" stroke="#fff" stroke-width="3"/><polygon points="31,3 69,3 97,31 97,69 69,97 31,97 3,69 3,31" fill="none" stroke="#999" stroke-width="1"/><text x="50" y="60" text-anchor="middle" font-size="27" font-weight="bold" fill="#fff" font-family="Arial,sans-serif">STOP</text>`,
+  zakazVsech: () => RAM_ZAKAZ,
+  zakazKol: () => RAM_ZAKAZ + kolo(50, 50, 1, "#111"),
+  zakazMotor: () => RAM_ZAKAZ + `<g fill="#111"><path d="M27 40 h46 v10 h-46z"/><path d="M34 40 l7-9 h18 l7 9z"/><circle cx="36" cy="51" r="5"/><circle cx="64" cy="51" r="5"/></g><g fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"><circle cx="38" cy="70" r="6"/><circle cx="62" cy="70" r="6"/><path d="M38 70 L47 62 H57 L62 70 M53 62 L55 56"/></g>`,
+  prikazPrimo: () => MODRY_KRUH + SIPKA,
+  prikazVpravo: () => MODRY_KRUH + `<g transform="rotate(90 50 50)">${SIPKA}</g>`,
+  jednosmerka: () => `<rect x="16" y="4" width="68" height="92" rx="6" fill="#1F5FAD" stroke="#fff" stroke-width="3"/>` + SIPKA,
+  vystrahaKriz: () => `<polygon points="50,8 95,88 5,88" fill="#fff" stroke="#D7263D" stroke-width="9" stroke-linejoin="round"/><path d="M50 38 V80 M32 56 H68" stroke="#111" stroke-width="7"/>`,
+  dejPrednost: () => `<polygon points="5,12 95,12 50,92" fill="#fff" stroke="#D7263D" stroke-width="9" stroke-linejoin="round"/>`,
+  hlavni: () => `<rect x="18" y="18" width="64" height="64" transform="rotate(45 50 50)" fill="#fff" stroke="#666" stroke-width="1.5"/><rect x="28" y="28" width="44" height="44" transform="rotate(45 50 50)" fill="#F2C230"/>`,
+  stezkaChodci: () => MODRY_KRUH + postava(58, 58, 1.05) + postava(38, 68, .7) + `<path d="M52 36 L42 50" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`,
+  konecObytne: () => `<rect x="4" y="12" width="92" height="76" rx="6" fill="#1F5FAD" stroke="#fff" stroke-width="3"/><path d="M18 52 L34 38 L50 52 V74 H18 Z" fill="#fff"/>` + postava(70, 70, .7) + `<path d="M12 82 L88 18" stroke="#D7263D" stroke-width="7" stroke-linecap="round"/>`,
+  prejezd: () => SILNICE_SHORA + [0, 1, 2, 3].map(i => `<rect x="${20 + i * 17}" y="28" width="11" height="11" fill="#fff"/><rect x="${20 + i * 17}" y="61" width="11" height="11" fill="#fff"/>`).join(""),
+  zebra: () => SILNICE_SHORA + [0, 1, 2, 3, 4].map(i => `<rect x="${17 + i * 14}" y="22" width="8" height="56" fill="#fff"/>`).join(""),
+  pricnaCara: () => SILNICE_SHORA + `<rect x="10" y="46" width="80" height="8" fill="#fff"/>`,
+  vyhrazenyPruh: () => SILNICE_SHORA + `<path d="M50 0 V100" stroke="#fff" stroke-width="2" stroke-dasharray="8 8"/><path d="M70 0 V100" stroke="#fff" stroke-width="3"/><g transform="translate(80 42) rotate(0)">${kolo(0, 0, .3, "#fff")}</g><rect x="22" y="56" width="18" height="32" rx="5" fill="#1F5FAD"/><rect x="25" y="62" width="12" height="7" rx="2" fill="#cfe6f5"/>`,
+  polFront: () => polBody(VESTA) + RUKA(36, 40, 4, 40) + RUKA(64, 40, 96, 40) + `<path d="M2 40 L-2 40" stroke="#fff" stroke-width="5"/>` + polHlava(50, false),
+  polBok: () => polBody(`<rect x="41" y="35" width="18" height="47" rx="7" fill="#D9E84B" stroke="#8a9324" stroke-width="1.5"/><rect x="41" y="58" width="18" height="5" fill="#B9BFC6"/>`) + RUKA(52, 40, 92, 40) + RUKA(48, 42, 46, 74) + polHlava(50, true),
+  polVzpaz: () => polBody(VESTA) + RUKA(38, 40, 30, 4) + `<path d="M30 6 L28 -4" stroke="#fff" stroke-width="5"/>` + RUKA(62, 42, 66, 76) + polHlava(50, false),
+  cykLeva: () => cykZaklad(RUKA(42, 45, 31, 68) + RUKA(58, 45, 95, 45)),
+  cykNahoru: () => cykZaklad(RUKA(42, 45, 31, 68) + RUKA(58, 44, 64, 8)),
+  cykRuce: () => cykZaklad(RUKA(42, 45, 31, 68) + RUKA(58, 45, 69, 68)),
+  koloIkona: () => kolo(50, 50, 1.3, "#1F5FAD") + `<path d="M38 22 a12 12 0 0 1 24 0 z" fill="#F28C28"/>`,
+  krizIkona: () => `<rect width="100" height="100" rx="14" fill="#8FC27A"/><rect x="36" width="28" height="100" fill="#555"/><rect y="36" width="100" height="28" fill="#555"/><rect x="40" y="70" width="8" height="14" rx="2" fill="#D7263D"/><rect x="70" y="52" width="14" height="8" rx="2" fill="#1F5FAD"/>`,
+  hlavniTab: () => `<g>${ZNAKY.hlavni()}</g><rect x="20" y="104" width="60" height="52" rx="3" fill="#fff" stroke="#111" stroke-width="3"/><path d="M50 110 V150 M26 130 H74" stroke="#111" stroke-width="3"/><path d="M50 150 V130 H74" stroke="#111" stroke-width="8" fill="none"/>`
+};
+const VYSOKE = { hlavniTab: "0 0 100 160", polFront: "-4 -6 108 128", polBok: "0 -2 100 122", polVzpaz: "0 -8 100 128", cykLeva: "0 0 100 120", cykNahoru: "0 0 100 120", cykRuce: "0 0 100 120" };
+function OBR(name) {
+  const vb = VYSOKE[name] || "0 0 100 100";
+  return `<svg viewBox="${vb}" ${VYSOKE[name] ? 'class="vysoky"' : ""} aria-hidden="true">${ZNAKY[name]()}</svg>`;
+}
+
+// ===== KŘIŽOVATKY =====
+const ARM = { S: 0, W: 1, N: 2, E: 3 };
+const CESTY = {
+  rovne: [[20, 70], [20, -75]],
+  vlevo: [[20, 70], [20, 24], [17, 6], [8, -10], [-6, -18], [-22, -20], [-75, -20]],
+  vpravo: [[20, 70], [20, 42], [26, 29], [36, 22], [50, 20], [75, 20]]
+};
+const DELKA = { auto: 34, bus: 52, tram: 72, kolo: 28 };
+function rot(p, k) { let [x, y] = p; for (let i = 0; i < k; i++) { [x, y] = [-y, x]; } return [x, y]; }
+function trasa(v, prodlouzit) {
+  const p = CESTY[v.smer].map(a => a.slice());
+  p[0][1] += (DELKA[v.druh] - 34) / 2;
+  if (prodlouzit) {
+    const a = p[p.length - 2], b = p[p.length - 1];
+    p.push([b[0] + Math.sign(b[0] - a[0]) * 200, b[1] + Math.sign(b[1] - a[1]) * 200]);
+  }
+  return p.map(q => { const r = rot(q, ARM[v.arm]); return [150 + r[0], 150 + r[1]]; });
+}
+function uhel(a, b) { return Math.atan2(b[0] - a[0], -(b[1] - a[1])) * 180 / Math.PI; }
+function tvar(v) {
+  const c = v.barva;
+  if (v.druh === "auto") return `<rect x="-10" y="-17" width="20" height="34" rx="6" fill="${c}" stroke="#1d1d1d" stroke-width="1.5"/><rect x="-7" y="-10" width="14" height="7" rx="2" fill="#cfe6f5"/><rect x="-7" y="7" width="14" height="5" rx="2" fill="#cfe6f5"/>`;
+  if (v.druh === "bus") return `<rect x="-11" y="-26" width="22" height="52" rx="5" fill="${c}" stroke="#1d1d1d" stroke-width="1.5"/><rect x="-8" y="-22" width="16" height="7" rx="2" fill="#cfe6f5"/><rect x="-8" y="-11" width="16" height="30" rx="2" fill="#ffffff" opacity=".35"/>`;
+  if (v.druh === "tram") return `<rect x="-11" y="-36" width="22" height="72" rx="6" fill="${c}" stroke="#1d1d1d" stroke-width="1.5"/><rect x="-11" y="-3" width="22" height="5" fill="#D7263D"/><rect x="-8" y="-32" width="16" height="7" rx="2" fill="#cfe6f5"/><path d="M-5 -14 L5 -20 M-5 14 L5 8" stroke="#333" stroke-width="2"/>`;
+  const ruka = v.znameni === "vlevo" ? `<path d="M-5 -2 H-17" stroke="#C98B5E" stroke-width="3.5" stroke-linecap="round"/>` : v.znameni === "vpravo" ? `<path d="M5 -2 H17" stroke="#C98B5E" stroke-width="3.5" stroke-linecap="round"/>` : "";
+  return `<rect x="-1.8" y="-15" width="3.6" height="30" rx="1.8" fill="#222"/><rect x="-9" y="-9" width="18" height="3" rx="1.5" fill="#222"/>${ruka}<ellipse cx="0" cy="0" rx="6.5" ry="5.5" fill="${c}" stroke="#333"/><circle cx="0" cy="-3" r="4.2" fill="#F2C230" stroke="#333"/>`;
+}
+function scenaSVG(sc) {
+  let s = `<svg viewBox="0 0 300 300" role="img" aria-label="Nákres křižovatky"><rect width="300" height="300" fill="#8FC27A"/><rect x="110" width="80" height="300" fill="#5A5F66"/><rect y="110" width="300" height="80" fill="#5A5F66"/>`;
+  s += `<path d="M150 0 V108 M150 192 V300 M0 150 H108 M192 150 H300" stroke="#fff" stroke-width="2.5" stroke-dasharray="12 10"/>`;
+  sc.znacky.forEach(z => {
+    const k = ARM[z.arm];
+    if (z.typ === "stop" || z.typ === "dejPrednost") {
+      const a = rot([0, 42], k), b = rot([40, 42], k);
+      s += `<path d="M${150 + a[0]} ${150 + a[1]} L${150 + b[0]} ${150 + b[1]}" stroke="#fff" stroke-width="${z.typ === "stop" ? 5 : 4}" ${z.typ === "dejPrednost" ? 'stroke-dasharray="6 5"' : ""}/>`;
+    }
+    const p = rot([64, 60], k);
+    s += `<g transform="translate(${150 + p[0] - 15} ${150 + p[1] - 15}) scale(.3)"><rect x="46" y="60" width="8" height="40" fill="#777"/>${ZNAKY[z.typ]()}</g>`;
+  });
+  sc.vozidla.forEach(v => {
+    const p = trasa(v, false);
+    s += `<polyline points="${p.map(q => q.join(",")).join(" ")}" fill="none" stroke="${v.barva === "#F3E3B0" ? "#C9A94A" : v.barva}" stroke-width="4" stroke-dasharray="7 6" opacity=".85" stroke-linecap="round"/>`;
+    const e = p[p.length - 1], f = p[p.length - 2];
+    s += `<g transform="translate(${e[0]} ${e[1]}) rotate(${uhel(f, e)})"><path d="M-8 6 L0 -6 L8 6 Z" fill="${v.barva === "#F3E3B0" ? "#C9A94A" : v.barva}" stroke="#222" stroke-width="1"/></g>`;
+  });
+  sc.vozidla.forEach(v => {
+    const p = trasa(v, false);
+    s += `<g class="vuz-g" data-v="${v.id}" transform="translate(${p[0][0]} ${p[0][1]}) rotate(${uhel(p[0], p[1])})"><circle r="26" fill="transparent"/>${tvar(v)}</g>`;
+  });
+  sc.vozidla.forEach(v => {
+    const p = trasa(v, false);
+    s += `<g class="badge" id="b-${v.id}" transform="translate(${p[0][0] + 22} ${p[0][1] - 18})" style="display:none" pointer-events="none"><circle r="12" fill="#fff" stroke="#1F5FAD" stroke-width="3"/><text y="5" text-anchor="middle" font-size="15" font-weight="bold" fill="#1F5FAD" font-family="Verdana,sans-serif"></text></g>`;
+  });
+  return s + `</svg>`;
+}
+function popisSmeru(v) { return { rovne: "jede rovně", vlevo: "odbočuje vlevo", vpravo: "odbočuje vpravo" }[v.smer]; }
+function animuj(svg, sc, poradi, hotovo) {
+  const flat = poradi.flat();
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let i = 0;
+  function dalsi() {
+    if (i >= flat.length) { hotovo && hotovo(); return; }
+    const id = flat[i++];
+    const v = sc.vozidla.find(x => x.id === id);
+    const g = svg.querySelector(`[data-v="${v.id}"]`);
+    const b = svg.querySelector("#b-" + v.id);
+    const p = trasa(v, true);
+    if (reduce) { const e = p[p.length - 1]; g.setAttribute("transform", `translate(${e[0]} ${e[1]})`); if (b) b.style.display = "none"; dalsi(); return; }
+    const delky = []; let L = 0;
+    for (let k = 1; k < p.length; k++) { const d = Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]); delky.push(d); L += d; }
+    const trvani = L * 5.5, t0 = performance.now();
+    if (b) b.style.display = "none";
+    function snimek(t) {
+      let s = Math.min(1, (t - t0) / trvani) * L, k = 0;
+      while (k < delky.length - 1 && s > delky[k]) { s -= delky[k]; k++; }
+      const a = p[k], c = p[k + 1], f = Math.min(1, s / delky[k]);
+      g.setAttribute("transform", `translate(${a[0] + (c[0] - a[0]) * f} ${a[1] + (c[1] - a[1]) * f}) rotate(${uhel(a, c)})`);
+      if (t - t0 < trvani) requestAnimationFrame(snimek); else dalsi();
+    }
+    requestAnimationFrame(snimek);
+  }
+  dalsi();
+}
+
+// ===== ENGINE =====
+const app = document.getElementById("app");
+const ULOHY = {}, SCENY = {};
+HRA.stanoviste.forEach(st => st.ulohy.forEach(u => { u.st = st.id; if (st.typ === "krizovatky") SCENY[u.id] = u; else ULOHY[u.id] = u; }));
+let S = nacti();
+let pismo = false; try { pismo = localStorage.getItem(HRA.klic + "-pismo") === "1"; } catch (e) {}
+document.documentElement.classList.toggle("velke", pismo);
+
+function nacti() { try { return JSON.parse(localStorage.getItem(HRA.klic)) || null; } catch (e) { return null; } }
+function uloz() { try { localStorage.setItem(HRA.klic, JSON.stringify(S)); } catch (e) {} }
+function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function g(t) { return String(t).replace(/\[([^|\]]*)\|([^\]]*)\]/g, (m, a, b) => (S && S.pohl === "h" ? b : a)); }
+function zamichej(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function pochvala() { return HRA.pochvaly[Math.floor(Math.random() * HRA.pochvaly.length)]; }
+function st(id) { return HRA.stanoviste.find(s => s.id === id); }
+function nahoru() { window.scrollTo(0, 0); }
+function bublina(t) { return `<div class="bublina"><b>Instruktor Brzdička:</b> ${g(t)}</div>`; }
+function textMoznosti(q, i) { const m = q.moznosti[i]; return typeof m === "object" ? m.t : m; }
+function lista(i, n) { const pct = n ? Math.round(i / n * 100) : 0; return `<div class="lista" aria-hidden="true"><div class="lista-kolo" style="left:calc(${pct}% * .92)"><svg viewBox="0 0 60 40">${kolo(30, 22, .9, "#F2C230")}</svg></div></div>`; }
+
+document.getElementById("hlNazev").innerHTML = `<svg viewBox="0 0 60 40" aria-hidden="true">${kolo(30, 22, .9, "#F2C230")}</svg>${esc(HRA.nazev)}`;
+document.getElementById("tlPismo").onclick = () => { pismo = !pismo; document.documentElement.classList.toggle("velke", pismo); try { localStorage.setItem(HRA.klic + "-pismo", pismo ? "1" : "0"); } catch (e) {} };
+document.getElementById("tlHriste").onclick = () => hriste();
+function tlHriste(ukaz) { document.getElementById("tlHriste").hidden = !ukaz; }
+
+function novyStav(jmeno, pohl) {
+  S = { jmeno, pohl, st: {}, chyby: {}, zk: null };
+  HRA.stanoviste.forEach(s => S.st[s.id] = { idx: 0, razitko: false });
+  uloz();
+}
+function pridejChybu(id) { S.chyby[id] = 0; uloz(); }
+
+// --- úvod ---
+function uvod() {
+  tlHriste(false); nahoru();
+  let pohl = "k";
+  app.innerHTML = `<section class="karta">
+    <div class="uvod-obr"><svg viewBox="0 0 300 120" aria-hidden="true"><rect y="70" width="300" height="50" rx="12" fill="#3A3F47"/><path d="M10 95 H290" stroke="#fff" stroke-width="4" stroke-dasharray="16 12"/>${kolo(150, 52, 2, "#1F5FAD")}<g transform="translate(250 10) scale(.5)">${ZNAKY.stop()}</g><g transform="translate(10 14) scale(.45)">${ZNAKY.hlavni()}</g></svg></div>
+    <h1>${esc(HRA.nazev)}</h1>
+    ${bublina(HRA.texty.uvod)}
+    ${S ? `<p>Vítej zpátky, <b>${esc(S.jmeno)}</b>!</p><button class="btn hlavni" id="pokr">Pokračovat</button><button class="btn vedl" id="znovu">Začít znovu</button>`
+      : `<label for="jm"><b>Jak se jmenuješ?</b></label><br><input type="text" id="jm" maxlength="30" autocomplete="off">
+         <div class="volba" role="group" aria-label="Jsem"><button type="button" id="pk" aria-pressed="true">Jsem kluk</button><button type="button" id="ph" aria-pressed="false">Jsem holka</button></div>
+         <button class="btn hlavni" id="start" disabled>Jedeme!</button>`}
+    <p class="podpis">${esc(HRA.podpis)}</p></section>`;
+  if (S) {
+    document.getElementById("pokr").onclick = hriste;
+    document.getElementById("znovu").onclick = () => {
+      if (confirm("Opravdu začít znovu? Smaže se celý postup, razítka i průkaz.")) { S = null; try { localStorage.removeItem(HRA.klic); } catch (e) {} uvod(); }
+    };
+  } else {
+    const jm = document.getElementById("jm"), start = document.getElementById("start");
+    const pk = document.getElementById("pk"), ph = document.getElementById("ph");
+    pk.onclick = () => { pohl = "k"; pk.setAttribute("aria-pressed", "true"); ph.setAttribute("aria-pressed", "false"); };
+    ph.onclick = () => { pohl = "h"; ph.setAttribute("aria-pressed", "true"); pk.setAttribute("aria-pressed", "false"); };
+    jm.oninput = () => start.disabled = !jm.value.trim();
+    jm.onkeydown = e => { if (e.key === "Enter" && jm.value.trim()) start.click(); };
+    start.onclick = () => { novyStav(jm.value.trim(), pohl); hriste(); };
+    jm.focus();
+  }
+}
+
+// --- hřiště ---
+function hriste() {
+  tlHriste(false); nahoru();
+  const razitek = HRA.stanoviste.filter(s => S.st[s.id].razitko).length;
+  const vse = razitek === HRA.stanoviste.length;
+  const nChyb = Object.keys(S.chyby).length;
+  const n = HRA.stanoviste.length;
+  app.innerHTML = `<section class="karta">
+    <h1>Dopravní hřiště</h1>
+    <p>${esc(S.jmeno)}, máš <b>${razitek} z ${n}</b> razítek.</p>
+    <div class="silnice" aria-hidden="true">${HRA.stanoviste.map((s, i) => `<div class="razitko ${S.st[s.id].razitko ? "ma" : ""}" style="left:${(i + 1) * 100 / (n + 2)}%">${S.st[s.id].razitko ? OBR(s.ikona) : ""}</div>`).join("")}
+      <div class="cyklista" style="left:${(razitek + .5) * 100 / (n + 2)}%"><svg viewBox="0 0 60 40">${kolo(30, 22, .9, "#F2C230")}</svg></div></div>
+    ${bublina(HRA.texty.hriste)}
+    <div class="mrizka">${HRA.stanoviste.map((s, i) => {
+      const stav = S.st[s.id], celk = s.ulohy.length;
+      const hotovo = Math.min(stav.idx, celk);
+      const tl = stav.razitko ? (stav.idx > 0 && stav.idx < celk ? "Pokračovat" : "Projít znovu") : (stav.idx > 0 ? "Pokračovat" : "Začít");
+      return `<div class="st-karta ${stav.razitko ? "hotovo" : ""}"><div class="ikona">${OBR(s.ikona)}</div><h3>${i + 1}. ${esc(s.nazev)}</h3>
+        <div class="stav">${stav.razitko ? "Razítko získáno. " : ""}${hotovo} / ${celk} úloh</div>
+        <button class="btn ${stav.razitko ? "vedl" : "hlavni"}" data-st="${s.id}">${tl}</button></div>`;
+    }).join("")}
+      <div class="st-karta"><h3>Moje chyby</h3><div class="stav">${nChyb ? `Čeká tu ${nChyb} ${nChyb === 1 ? "otázka" : nChyb < 5 ? "otázky" : "otázek"}.` : "Zatím prázdné."}</div>
+        <button class="btn modre" id="tlChyby" ${nChyb ? "" : "disabled"}>Procvičit</button></div>
+      <div class="st-karta ${S.zk && S.zk.prospel ? "hotovo" : ""}"><h3>Zkouška nanečisto</h3>
+        <div class="stav">${S.zk ? `Nejlepší výsledek: ${S.zk.body} z ${S.zk.celkem}.` : vse ? "Odemčeno!" : `<span class="zamceno">Odemkne se po všech ${n} razítkách.</span>`}</div>
+        <button class="btn modre" id="tlZk" ${vse ? "" : "disabled"}>Ke zkoušce</button>
+        ${S.zk && S.zk.prospel ? `<button class="btn hlavni" id="tlPr">Můj průkaz</button>` : ""}</div>
+    </div>
+    <p><button class="btn vedl" id="tlUvod">Úvodní obrazovka</button></p></section>`;
+  app.querySelectorAll("[data-st]").forEach(b => b.onclick = () => zacniStanoviste(b.dataset.st));
+  document.getElementById("tlChyby").onclick = mojeChyby;
+  document.getElementById("tlZk").onclick = zkouskaUvod;
+  const pr = document.getElementById("tlPr"); if (pr) pr.onclick = prukaz;
+  document.getElementById("tlUvod").onclick = uvod;
+}
+
+// --- stanoviště ---
+function zacniStanoviste(id) {
+  const s = st(id), stav = S.st[id];
+  if (stav.idx >= s.ulohy.length) { stav.idx = 0; uloz(); }
+  tlHriste(true); nahoru();
+  app.innerHTML = `<section class="karta"><span class="stit">Stanoviště ${HRA.stanoviste.indexOf(s) + 1}</span><h1>${esc(s.nazev)}</h1>
+    <div class="obr-zadani">${OBR(s.ikona)}</div>${bublina(s.uvod)}
+    <button class="btn hlavni" id="jed">${stav.idx > 0 ? "Pokračovat" : "Začít"}</button></section>`;
+  document.getElementById("jed").onclick = () => dalsiUloha(id);
+}
+function dalsiUloha(id) {
+  const s = st(id), stav = S.st[id];
+  if (stav.idx >= s.ulohy.length) { konecStanoviste(id); return; }
+  const u = s.ulohy[stav.idx];
+  const o = { titul: s.nazev, krok: `Úloha ${stav.idx + 1} z ${s.ulohy.length}`, lista: lista(stav.idx, s.ulohy.length),
+    hotovo: prvni => { if (!prvni) pridejChybu(u.id); stav.idx++; uloz(); dalsiUloha(id); } };
+  if (SCENY[u.id]) scena(u, o); else otazka(u, o);
+}
+function konecStanoviste(id) {
+  const s = st(id); S.st[id].razitko = true; uloz();
+  tlHriste(false); nahoru();
+  const vse = HRA.stanoviste.every(x => S.st[x.id].razitko);
+  app.innerHTML = `<section class="karta"><h1>${esc(s.nazev)}: hotovo!</h1>
+    <div class="konec-razitko"><div>${OBR(s.ikona)}</div></div>${bublina(s.konec + (vse ? " Máš všech pět razítek. Zkouška nanečisto je odemčená!" : ""))}
+    <button class="btn hlavni" id="zpet">Zpět na hřiště</button></section>`;
+  document.getElementById("zpet").onclick = hriste;
+}
+
+// --- otázka a/b/c ---
+function otazka(q, o) {
+  tlHriste(true); nahoru();
+  const poradi = zamichej(q.moznosti.map((_, i) => i));
+  const obrazkove = typeof q.moznosti[0] === "object";
+  let pokusy = 0;
+  app.innerHTML = `<section class="karta">
+    <div class="hlavicka-ulohy"><span class="stit">${esc(o.titul)}</span><span class="prubeh">${o.krok}</span></div>${o.lista || ""}
+    ${o.nad || ""}
+    <h2 class="zadani">${g(q.zadani)}</h2>
+    ${q.obr ? `<div class="obr-zadani">${OBR(q.obr)}</div>` : ""}
+    <div class="moznosti ${obrazkove ? "obrazkove" : ""}">${poradi.map((i, n) => `<button class="moz" data-i="${i}"><span class="pismeno">${"ABC"[n]}</span>${obrazkove ? OBR(q.moznosti[i].obr) + `<span class="sr">${esc(q.moznosti[i].t)}</span>` : `<span>${g(q.moznosti[i])}</span>`}</button>`).join("")}</div>
+    <div class="zpetna" aria-live="polite"></div><div class="akce"></div></section>`;
+  const zp = app.querySelector(".zpetna"), akce = app.querySelector(".akce");
+  const tlacitka = [...app.querySelectorAll(".moz")];
+  const spravnyText = () => `<p>Správná odpověď: <b>${g(textMoznosti(q, q.spravne))}</b></p>`;
+  function pokracuj(prvni) {
+    akce.innerHTML = `<button class="btn hlavni" id="dal">Pokračovat</button>`;
+    const d = document.getElementById("dal"); d.focus(); d.onclick = () => o.hotovo(prvni);
+  }
+  tlacitka.forEach(b => b.onclick = () => {
+    const i = +b.dataset.i;
+    if (o.zkouska) { tlacitka.forEach(x => x.disabled = true); b.classList.add("vybrano"); setTimeout(() => o.hotovo(i === q.spravne, i), 350); return; }
+    if (i === q.spravne) {
+      b.classList.add("ok"); tlacitka.forEach(x => x.disabled = true);
+      zp.innerHTML = `<div class="ok"><p><b>${pochvala()}</b></p><p>${g(q.vysvetleni)}</p></div>`;
+      pokracuj(pokusy === 0);
+    } else {
+      pokusy++; b.classList.add("spatne"); b.disabled = true;
+      if (pokusy === 1) zp.innerHTML = `<div class="nap"><p><b>Ještě jednou.</b> Nápověda: ${g(q.napoveda)}</p></div>`;
+      else {
+        tlacitka.forEach(x => x.disabled = true);
+        tlacitka.find(x => +x.dataset.i === q.spravne).classList.add("ok");
+        zp.innerHTML = `<div class="chyba">${spravnyText()}<p>${g(q.vysvetleni)}</p><p>Tuhle otázku si uložíme do Mojich chyb.</p></div>`;
+        pokracuj(false);
+      }
+    }
+  });
+}
+
+// --- křižovatka (simulátor) ---
+function legenda(sc, klik) {
+  return sc.vozidla.map(v => `<${klik ? "button" : "div"} class="vuz" ${klik ? `data-v="${v.id}" disabled` : ""}><span class="tecka" style="background:${v.barva}"></span><span>${esc(v.nazev)}<small>${popisSmeru(v)}</small></span>${klik ? `<span class="cislo"></span>` : ""}</${klik ? "button" : "div"}>`).join("");
+}
+function scena(sc, o) {
+  tlHriste(true); nahoru();
+  const q = sc.otazka;
+  const poradi = zamichej(q.moznosti.map((_, i) => i));
+  let pokusy1 = 0, pokusy2 = 0;
+  app.innerHTML = `<section class="karta">
+    <div class="hlavicka-ulohy"><span class="stit">${esc(o.titul)}</span><span class="prubeh">${o.krok}</span></div>${o.lista || ""}
+    <h2>${esc(sc.nazev)}</h2>
+    <div class="kriz"><div class="mapa">${scenaSVG(sc)}</div><div class="legenda">${legenda(sc, true)}</div></div>
+    <div class="popis">${esc(sc.popis)}</div>
+    <p class="krok">Krok 1: ${g(q.zadani)}</p>
+    <div class="moznosti">${poradi.map((i, n) => `<button class="moz" data-i="${i}"><span class="pismeno">${"ABC"[n]}</span><span>${g(q.moznosti[i])}</span></button>`).join("")}</div>
+    <div class="zpetna z1" aria-live="polite"></div>
+    <div id="krok2" hidden><p class="krok">Krok 2: Ťukej na vozidla v tom pořadí, v jakém projedou křižovatkou. Můžeš ťukat na obrázek i na tlačítka.</p></div>
+    <div class="zpetna z2" aria-live="polite"></div><div class="akce"></div></section>`;
+  const z1 = app.querySelector(".z1"), z2 = app.querySelector(".z2"), akce = app.querySelector(".akce");
+  const svg = app.querySelector(".mapa svg");
+  const tl = [...app.querySelectorAll(".moz")];
+  tl.forEach(b => b.onclick = () => {
+    const i = +b.dataset.i;
+    if (i === q.spravne) {
+      b.classList.add("ok"); tl.forEach(x => x.disabled = true);
+      z1.innerHTML = `<div class="ok"><p><b>${pochvala()}</b> ${g(q.vysvetleni)}</p></div>`;
+      krok2();
+    } else {
+      pokusy1++; b.classList.add("spatne"); b.disabled = true;
+      if (pokusy1 === 1) z1.innerHTML = `<div class="nap"><p><b>Ještě jednou.</b> Nápověda: ${g(q.napoveda)}</p></div>`;
+      else {
+        tl.forEach(x => x.disabled = true); tl.find(x => +x.dataset.i === q.spravne).classList.add("ok");
+        z1.innerHTML = `<div class="chyba"><p>Správná odpověď: <b>${g(q.moznosti[q.spravne])}</b></p><p>${g(q.vysvetleni)}</p></div>`;
+        krok2();
+      }
+    }
+  });
+  function krok2() {
+    document.getElementById("krok2").hidden = false;
+    let tapnuto = [], gi = 0, pouzite = new Set(), zamek = false;
+    const btns = [...app.querySelectorAll("button.vuz")];
+    btns.forEach(b => b.disabled = false);
+    document.getElementById("krok2").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    function oznac(id, cislo) {
+      const b = btns.find(x => x.dataset.v === id); b.classList.toggle("zvolen", !!cislo); b.querySelector(".cislo").textContent = cislo || "";
+      const bd = svg.querySelector("#b-" + id); bd.style.display = cislo ? "" : "none"; bd.querySelector("text").textContent = cislo || "";
+    }
+    function reset() { tapnuto = []; gi = 0; pouzite = new Set(); sc.vozidla.forEach(v => oznac(v.id, null)); btns.forEach(b => b.classList.remove("spatne-tap")); zamek = false; }
+    function konec(prvni, ukazatSpravne) {
+      zamek = true; btns.forEach(b => b.disabled = true);
+      if (ukazatSpravne) { reset(); zamek = true; sc.poradi.flat().forEach((id, n) => oznac(id, n + 1)); }
+      const ok = !ukazatSpravne;
+      z2.innerHTML = `<div class="${ok ? "ok" : "chyba"}"><p><b>${ok ? pochvala() : "Správné pořadí: " + sc.poradi.map(gr => gr.map(id => sc.vozidla.find(v => v.id === id).nazev).join(" a ")).join(", potom ")}</b></p><p>${g(sc.vysvetleni)}</p>${ok ? "" : "<p>Tuhle křižovatku si uložíme do Mojich chyb.</p>"}</div>`;
+      setTimeout(() => animuj(svg, sc, sc.poradi, () => {
+        akce.innerHTML = `<button class="btn vedl" id="znovuAnim">Přehrát znovu</button><button class="btn hlavni" id="dal">Pokračovat</button>`;
+        document.getElementById("znovuAnim").onclick = () => { app.querySelector(".mapa").innerHTML = scenaSVG(sc); const ns = app.querySelector(".mapa svg"); animuj(ns, sc, sc.poradi); };
+        document.getElementById("dal").onclick = () => o.hotovo(prvni && pokusy1 === 0);
+        document.getElementById("dal").focus();
+      }), 500);
+    }
+    function tap(id) {
+      if (zamek || pouzite.has(id)) return;
+      if (sc.poradi[gi].includes(id)) {
+        pouzite.add(id); tapnuto.push(id); oznac(id, tapnuto.length);
+        if (sc.poradi[gi].every(x => pouzite.has(x))) gi++;
+        if (gi >= sc.poradi.length) konec(pokusy2 === 0, false);
+      } else {
+        pokusy2++; zamek = true;
+        const b = btns.find(x => x.dataset.v === id); b.classList.add("spatne-tap");
+        if (pokusy2 === 1) {
+          const jm = sc.vozidla.find(v => v.id === id).nazev;
+          z2.innerHTML = `<div class="nap"><p><b>${esc(jm.charAt(0).toUpperCase() + jm.slice(1))} teď ještě nejede.</b> Zkus to celé znovu. Kdo tady má přednost?</p></div>`;
+          setTimeout(reset, 900);
+        } else konec(false, true);
+      }
+    }
+    btns.forEach(b => b.onclick = () => tap(b.dataset.v));
+    svg.querySelectorAll(".vuz-g").forEach(el => el.addEventListener("click", () => tap(el.dataset.v)));
+  }
+}
+
+// --- moje chyby ---
+function mojeChyby() {
+  const ids = zamichej(Object.keys(S.chyby));
+  tlHriste(true); nahoru();
+  if (!ids.length) { app.innerHTML = `<section class="karta"><h1>Moje chyby</h1>${bublina(HRA.texty.chybyPrazdne)}<button class="btn hlavni" id="zpet">Zpět na hřiště</button></section>`; document.getElementById("zpet").onclick = hriste; return; }
+  app.innerHTML = `<section class="karta"><h1>Moje chyby</h1>${bublina(HRA.texty.chybyUvod)}<button class="btn hlavni" id="jed">Začít</button></section>`;
+  let i = 0, zmizelo = 0;
+  function dalsi() {
+    if (i >= ids.length) {
+      tlHriste(false); nahoru();
+      const zbyva = Object.keys(S.chyby).length;
+      app.innerHTML = `<section class="karta"><h1>Moje chyby: hotovo</h1>${bublina(`Ze seznamu ${zmizelo === 1 ? "zmizela 1 otázka" : zmizelo > 1 && zmizelo < 5 ? `zmizely ${zmizelo} otázky` : `zmizelo ${zmizelo} otázek`}. ${zbyva ? `Zbývá ${zbyva}. Ještě jedno kolo a budou pryč.` : "Seznam je prázdný. Paráda!"}`)}<button class="btn hlavni" id="zpet">Zpět na hřiště</button></section>`;
+      document.getElementById("zpet").onclick = hriste; return;
+    }
+    const id = ids[i];
+    const o = { titul: "Moje chyby", krok: `${i + 1} z ${ids.length}`, lista: lista(i, ids.length),
+      hotovo: prvni => {
+        if (prvni) { S.chyby[id] = (S.chyby[id] || 0) + 1; if (S.chyby[id] >= 2) { delete S.chyby[id]; zmizelo++; } }
+        else S.chyby[id] = 0;
+        uloz(); i++; dalsi();
+      } };
+    if (SCENY[id]) scena(SCENY[id], o); else if (ULOHY[id]) otazka(ULOHY[id], o); else { delete S.chyby[id]; uloz(); i++; dalsi(); }
+  }
+  document.getElementById("jed").onclick = dalsi;
+}
+
+// --- zkouška nanečisto ---
+function sestavZkousku() {
+  let pol = [];
+  Object.entries(HRA.zkouska.pocty).forEach(([id, n]) => zamichej(st(id).ulohy).slice(0, n).forEach(q => pol.push({ q, zdroj: q.id })));
+  pol = zamichej(pol);
+  const sc = zamichej(Object.values(SCENY).filter(s => s.test))[0];
+  [sc.otazka, ...sc.test].forEach(q => pol.push({ q, sc, zdroj: sc.id }));
+  return pol;
+}
+function zkouskaUvod() {
+  tlHriste(true); nahoru();
+  app.innerHTML = `<section class="karta"><h1>Zkouška nanečisto</h1>${bublina(HRA.texty.zkouskaUvod)}<button class="btn hlavni" id="jed">Začít zkoušku</button></section>`;
+  document.getElementById("jed").onclick = () => {
+    const pol = sestavZkousku(), odpovedi = [];
+    let i = 0;
+    function dalsi() {
+      if (i >= pol.length) { vysledekZkousky(pol, odpovedi); return; }
+      const p = pol[i];
+      const nad = p.sc ? `<div class="kriz"><div class="mapa">${scenaSVG(p.sc)}</div><div class="legenda">${legenda(p.sc, false)}</div></div><div class="popis">${esc(p.sc.popis)}</div>` : "";
+      otazka(p.q, { titul: "Zkouška nanečisto", krok: `Otázka ${i + 1} z ${pol.length}`, lista: lista(i, pol.length), nad, zkouska: true,
+        hotovo: (ok, vybrano) => { odpovedi.push({ ok, vybrano }); i++; dalsi(); } });
+    }
+    dalsi();
+  };
+}
+function vysledekZkousky(pol, odp) {
+  tlHriste(false); nahoru();
+  const celkem = pol.length, body = odp.filter(x => x.ok).length, chyb = celkem - body;
+  const prospel = chyb <= HRA.zkouska.maxChyb;
+  pol.forEach((p, i) => { if (!odp[i].ok) pridejChybu(p.zdroj); });
+  if (!S.zk || body > S.zk.body || (prospel && !S.zk.prospel)) {
+    S.zk = { body, celkem, prospel: prospel || !!(S.zk && S.zk.prospel), datum: new Date().toLocaleDateString("cs-CZ") };
+  }
+  uloz();
+  const spatne = pol.map((p, i) => ({ p, o: odp[i] })).filter(x => !x.o.ok);
+  const t = (prospel ? HRA.texty.prospel : HRA.texty.neprospel).replace("{body}", body).replace("{celkem}", celkem).replace("{chyb}", chyb);
+  app.innerHTML = `<section class="karta"><h1>Výsledek zkoušky</h1>
+    <p class="vysledek">${body} z ${celkem} správně</p>${bublina(t)}
+    ${spatne.length ? `<h2>Kde to drhlo</h2><ol class="chyby-seznam">${spatne.map(x => `<li>${x.p.sc ? `<i>${esc(x.p.sc.nazev)}:</i> ` : ""}${g(x.p.q.zadani)}<br>Tvoje odpověď: ${g(textMoznosti(x.p.q, x.o.vybrano))}<br>Správně: <b>${g(textMoznosti(x.p.q, x.p.q.spravne))}</b>${x.p.q.vysvetleni ? `<br><small>${g(x.p.q.vysvetleni)}</small>` : x.p.sc ? `<br><small>${g(x.p.sc.vysvetleni)}</small>` : ""}</li>`).join("")}</ol>` : ""}
+    ${prospel ? `<button class="btn hlavni" id="tlPr">Můj průkaz</button>` : ""}
+    <button class="btn ${prospel ? "vedl" : "hlavni"}" id="zpet">Zpět na hřiště</button></section>`;
+  const pr = document.getElementById("tlPr"); if (pr) pr.onclick = prukaz;
+  document.getElementById("zpet").onclick = hriste;
+}
+
+// --- průkaz ---
+function prukaz() {
+  tlHriste(true); nahoru();
+  app.innerHTML = `<section class="karta">
+    <div id="prukaz"><div class="pruh"><svg viewBox="0 0 60 40" aria-hidden="true">${kolo(30, 22, .9, "#F2C230")}</svg><b>PRŮKAZ CYKLISTY NANEČISTO</b></div>
+      <div class="telo"><div class="fotka">Sem nakresli sebe na kole nebo nalep fotku</div>
+        <div class="udaje"><div class="jmeno">${esc(S.jmeno)}</div>
+          <p>Dopravní hřiště: <b>5 z 5 stanovišť splněno</b></p>
+          <p>Zkouška nanečisto: <b>${S.zk.body} z ${S.zk.celkem}</b></p>
+          <p>Datum: <b>${esc(S.zk.datum)}</b></p>
+          <div class="podpis-p">Mgr. Helena Gřivová</div></div></div>
+      <div class="spodek"></div></div>
+    <p class="netisk"><button class="btn hlavni" id="tisk">Vytisknout průkaz</button><button class="btn vedl" id="zpet">Zpět na hřiště</button></p></section>`;
+  document.getElementById("tisk").onclick = () => window.print();
+  document.getElementById("zpet").onclick = hriste;
+}
+
+if (S && S.st) hriste(); else { S = null; uvod(); }
+</script>
+</body>
+</html>
