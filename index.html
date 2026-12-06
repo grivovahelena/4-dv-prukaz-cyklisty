@@ -151,7 +151,7 @@ const HRA = {
     chybyPrazdne: "Zatím tu nic není. Skvělé!",
     zkouskaUvod: "Máš všech pět razítek. Teď přijde zkouška nanečisto: 20 otázek jako v opravdovém testu. Výsledek uvidíš až na konci. Klid, můžeš ji zkusit znovu.",
     prospel: "Hotovo! Máš {body} z {celkem} správně. Na opravdovou zkoušku jsi [připravený|připravená]. Vytiskni si průkaz.",
-    neprospel: "Tentokrát {chyb} chyb. Projdi si Moje chyby a zkus to znovu. Napodruhé to půjde líp."
+    neprospel: "Tentokrát {chyb}. Projdi si Moje chyby a zkus to znovu. Napodruhé to půjde líp."
   },
   pochvaly: ["Přesně tak!", "Výborně, to sedí.", "Správně, jedeš jako profík.", "Instruktor Brzdička spokojeně kývá.", "Bez chyby.", "Ano! Tohle máš v malíčku."],
   zkouska: { pocty: { s1: 4, s2: 3, s3: 3, s4: 5 }, maxChyb: 3 },
@@ -216,10 +216,10 @@ const HRA = {
           moznosti: ["…pouze do 15 let.", "…do 18 let.", "…bez ohledu na věk cyklisty."], spravne: 1,
           napoveda: "Povinná je pro všechny, kdo ještě nejsou dospělí.",
           vysvetleni: "Přilbu musí mít každý mladší 18 let. Dospělým ji doporučujeme, protože chrání hlavu." },
-        { id: "2.2", zadani: "Od kolika let smíš jet na kole sám po silnici? (Neplatí pro chodník, cyklistickou stezku, obytnou, pěší a sdílenou zónu.)",
+        { id: "2.2", zadani: "Od kolika let smíš jet na kole [sám|sama] po silnici? (Neplatí pro chodník, cyklistickou stezku, obytnou, pěší a sdílenou zónu.)",
           moznosti: ["Od 10 let.", "Od 12 let.", "Od 15 let."], spravne: 0,
           napoveda: "Je to věk, ke kterému se blíží většina čtvrťáků.",
-          vysvetleni: "Od 10 let smíš po silnici jet sám. Mladší dítě jen s dohledem někoho staršího 15 let." },
+          vysvetleni: "Od 10 let smíš po silnici jet [sám|sama]. Mladší dítě jen s dohledem někoho staršího 15 let." },
         { id: "2.3", zadani: "Cyklistou se podle pravidel rozumí také…",
           moznosti: ["…jezdec na koloběžce.", "…jezdec na skateboardu.", "…jezdec na hoverboardu."], spravne: 0,
           napoveda: "Které z nich má řídítka a kola za sebou jako kolo?",
@@ -235,7 +235,7 @@ const HRA = {
         { id: "2.6", zadani: "Za snížené viditelnosti musí být kolo navíc vybaveno…",
           moznosti: ["…bílou a červenou odrazkou.", "…bílým světlem vpředu a červeným vzadu.", "…reflexní páskou."], spravne: 1,
           napoveda: "Odrazky má kolo vždycky. Co musí přidat za tmy?",
-          vysvetleni: "Odrazky jen vracejí cizí světlo. Za tmy musíš sám svítit: bíle dopředu, červeně dozadu." },
+          vysvetleni: "Odrazky jen vracejí cizí světlo. Za tmy musíš [sám|sama] svítit: bíle dopředu, červeně dozadu." },
         { id: "2.7", zadani: "Na jakou vzdálenost vrací reflexní materiál světlo zpět ke zdroji?",
           moznosti: ["Až na 100 m.", "Až na 200 m.", "Až na 300 m."], spravne: 1,
           napoveda: "Je to víc než 100 m, ale ne 300 m.",
@@ -270,7 +270,7 @@ const HRA = {
         { id: "3.6", zadani: "Cyklista se smí otáčet…",
           moznosti: ["…na přechodu pro chodce.", "…v jednosměrné ulici.", "…na křižovatce bez semaforů."], spravne: 2,
           napoveda: "Dvě místa jsou nebezpečná nebo zakázaná.",
-          vysvetleni: "Na přechodu jsou chodci a v jednosměrné ulici by ses ocitl v protisměru. Otočit se smíš jinde, třeba na křižovatce bez semaforů." }
+          vysvetleni: "Na přechodu pro chodce ani v jednosměrné ulici se otáčet nesmí. Na křižovatce bez semaforů to dovolené je." }
       ]
     },
     {
@@ -853,7 +853,7 @@ function mojeChyby() {
     if (i >= ids.length) {
       tlHriste(false); nahoru();
       const zbyva = Object.keys(S.chyby).length;
-      app.innerHTML = `<section class="karta"><h1>Moje chyby: hotovo</h1>${bublina(`Ze seznamu ${zmizelo === 1 ? "zmizela 1 otázka" : zmizelo > 1 && zmizelo < 5 ? `zmizely ${zmizelo} otázky` : `zmizelo ${zmizelo} otázek`}. ${zbyva ? `Zbývá ${zbyva}. Ještě jedno kolo a budou pryč.` : "Seznam je prázdný. Paráda!"}`)}<button class="btn hlavni" id="zpet">Zpět na hřiště</button></section>`;
+      app.innerHTML = `<section class="karta"><h1>Moje chyby: hotovo</h1>${bublina(`Ze seznamu ${zmizelo === 1 ? "zmizela 1 otázka" : zmizelo > 1 && zmizelo < 5 ? `zmizely ${zmizelo} otázky` : `zmizelo ${zmizelo} otázek`}. ${zbyva ? `V seznamu ještě zbývá: ${zbyva}. Další kolo tě k cíli posune.` : "Seznam je prázdný. Paráda!"}`)}<button class="btn hlavni" id="zpet">Zpět na hřiště</button></section>`;
       document.getElementById("zpet").onclick = hriste; return;
     }
     const id = ids[i];
@@ -903,7 +903,7 @@ function vysledekZkousky(pol, odp) {
   }
   uloz();
   const spatne = pol.map((p, i) => ({ p, o: odp[i] })).filter(x => !x.o.ok);
-  const t = (prospel ? HRA.texty.prospel : HRA.texty.neprospel).replace("{body}", body).replace("{celkem}", celkem).replace("{chyb}", chyb);
+  const t = (prospel ? HRA.texty.prospel : HRA.texty.neprospel).replace("{body}", body).replace("{celkem}", celkem).replace("{chyb}", chyb + (chyb === 1 ? " chyba" : chyb < 5 ? " chyby" : " chyb"));
   app.innerHTML = `<section class="karta"><h1>Výsledek zkoušky</h1>
     <p class="vysledek">${body} z ${celkem} správně</p>${bublina(t)}
     ${spatne.length ? `<h2>Kde to drhlo</h2><ol class="chyby-seznam">${spatne.map(x => `<li>${x.p.sc ? `<i>${esc(x.p.sc.nazev)}:</i> ` : ""}${g(x.p.q.zadani)}<br>Tvoje odpověď: ${g(textMoznosti(x.p.q, x.o.vybrano))}<br>Správně: <b>${g(textMoznosti(x.p.q, x.p.q.spravne))}</b>${x.p.q.vysvetleni ? `<br><small>${g(x.p.q.vysvetleni)}</small>` : x.p.sc ? `<br><small>${g(x.p.sc.vysvetleni)}</small>` : ""}</li>`).join("")}</ol>` : ""}
